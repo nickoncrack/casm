@@ -1,6 +1,6 @@
 #pragma once
 
-#include <common.h>
+#include <common-rewrite.h>
 
 // interrputs 0-16 are hardware exceptions, therefore unmaskable
 #define NON_MASKABLE_INTERRUPTS 0xFFFF
