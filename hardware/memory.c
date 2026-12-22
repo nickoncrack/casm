@@ -1,7 +1,5 @@
-#include <stdint.h>
 #include <stdlib.h>
-#include <stdbool.h>
-#include <stdio.h>
+#include <common.h>
 
 
 uint8_t *memory;
@@ -20,9 +18,11 @@ void memory_init(uint32_t size) {
 
 extern void dump_registers();
 void memory_request() {
-    #ifdef DEBUG_SHOW_MEM_REQ
-    printf("memory request: MAR = 0x%08x, MDR = 0x%08x\n", memory_addr_register, memory_data_register);
-    #endif
+    debug_print(
+        DEBUG_SHOW_MEM_REQ,
+        "memory request: MAR = 0x%08x, MDR = 0x%08x\n",
+        memory_addr_register, memory_data_register
+    );
 
     // dump_registers();
 

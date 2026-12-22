@@ -1,10 +1,11 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdbool.h>
 
-#define DEBUG_SHOW_MOPS
-#define DEBUG_SHOW_INTS
-#define DEBUG_SHOW_MEM_REQ
+#define DEBUG_SHOW_MOPS     false
+#define DEBUG_SHOW_INTS     true
+#define DEBUG_SHOW_MEM_REQ  false
 
 
 #define REGISTER_A      0x00
@@ -35,3 +36,6 @@
 #define INT_E_NO_DEVICE         0x05
 
 #define IRQ_TIMER               0x20
+
+
+void debug_print(bool condition, const char *__restrict fmt, ...);

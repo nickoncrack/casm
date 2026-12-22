@@ -3,10 +3,6 @@
 #include <memory.h>
 #include <micro_ops.h>
 
-#ifdef DEBUG_SHOW_INTS
-#include <stdio.h>
-#endif
-
 
 extern uint32_t sp, ip, flags;
 
@@ -18,11 +14,11 @@ uint32_t interrupt_descriptor_table_register = 0x00000100;
 extern void enqueue(MicroOperation *op);
 
 static void __int_service_interrupt(uint8_t n) {
-    #ifdef DEBUG_SHOW_INTS
-    printf("DEBUG: Servicing interrupt %d\n", n);
-    #endif
-
-    printf("SERVICE INTERRUPT: IP = 0x%08x\n", ip);
+    debug_print(
+        DEBUG_SHOW_INTS,
+        "int: v=%02x, e=00, IP=0x%08X, SP=0x%08X, FLAGS=0x%08X\n",
+        n, ip, sp, flags
+    );
 
     // push ip and flags
     DO_PUSH_R(ip, 1);

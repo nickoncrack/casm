@@ -1,0 +1,7 @@
+InlayHints:
+    Designators: No
+
+CompileFlags:
+    Add:
+        - "-I/home/nick/casm/include"
+        - "-Wno-error=incompatible-pointer-types"

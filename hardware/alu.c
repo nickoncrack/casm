@@ -1,5 +1,4 @@
 #include <alu.h>
-#include <stdio.h>
 
 #define SET_N_Z_FLAGS \
     flags |= (__int_alu_result >> 31); \

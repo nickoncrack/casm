@@ -727,9 +727,10 @@ void exec_micro_op(MicroOperation *op) {
             set_flags = false;
         }
 
-        #ifdef DEBUG_SHOW_MOPS
-        printf("Executing MOP_ALU_INVOKE\n");
-        #endif
+        debug_print(
+            DEBUG_SHOW_MOPS,
+            "Executing MOP_ALU_INVOKE\n"
+        );
 
         alu_invoke(operation, set_flags);
         
@@ -741,9 +742,10 @@ void exec_micro_op(MicroOperation *op) {
 
         // <4 byte instructions ??
         case MOP_FETCH: {
-            #ifdef DEBUG_SHOW_MOPS
-            printf("Executing MOP_FETCH (ip = 0x%08x)\n", ip);
-            #endif
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_FETCH\n"
+            );
 
             memory_addr_register = ip;
             memory_write = false;
@@ -762,17 +764,16 @@ void exec_micro_op(MicroOperation *op) {
                 ip += right_shift_length;
             }
 
-            printf("FETCHED: 0x%016llx\n", fetch_register);
-
             __crt_mop_cycle_cost = 1;
 
             break;
         }
 
         case MOP_DECODE: {
-            #ifdef DEBUG_SHOW_MOPS
-            printf("Executing MOP_DECODE\n");
-            #endif
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_DECODE\n"
+            );
 
             decode_instruction();
             __crt_mop_cycle_cost = 1;
@@ -781,11 +782,11 @@ void exec_micro_op(MicroOperation *op) {
         }
 
         case MOP_READ_MEMORY: {
-            #ifdef DEBUG_SHOW_MOPS
-            printf("Executing MOP_READ_MEMORY\n");
-            #endif
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_READ_MEMORY\n"
+            );
 
-            // memory_addr_register = resolve_operand(op, true);
             memory_write = false;
             memory_request();
             
@@ -794,12 +795,11 @@ void exec_micro_op(MicroOperation *op) {
         }
 
         case MOP_WRITE_MEMORY: {
-            #ifdef DEBUG_SHOW_MOPS
-            printf("Executing MOP_WRITE_MEMORY\n");
-            #endif
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_WRITE_MEMORY\n"
+            );
 
-            // memory_addr_register = resolve_operand(op, true);
-            // memory_data_register = resolve_operand(op, false);
             memory_write = true;
             memory_request();
 
@@ -808,13 +808,10 @@ void exec_micro_op(MicroOperation *op) {
         }
 
         case MOP_WRITE_REGISTER: {
-            #ifdef DEBUG_SHOW_MOPS
-            printf("Executing MOP_WRITE_REGISTER\n");
-
-            if (op->dst == &ip) {
-                printf("Jumping to 0x%08x\n", *(op->src.reg));
-            }
-            #endif
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_WRITE_REGISTER\n"
+            );
 
             if (op->dst == (uint32_t *) &__int_register_register) {
                 registers[__int_register_register] = resolve_operand(op, false);
@@ -829,15 +826,14 @@ void exec_micro_op(MicroOperation *op) {
                 A jump is separate from just using MOP_WRITE_REGISTER with the instruction pointer
                 as destination as a jump needs to clear the fetch register.
             */
-            #ifdef DEBUG_SHOW_MOPS
-            printf("Executing MOP_JUMP\n");
-            #endif
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_JUMP\n"
+            );
 
             ip = resolve_operand(op, true);
             __buffered_bytes = 0;
             fetch_register = 0;
-
-            printf("Jumping to: 0x%08x\n", ip);
 
             break;
         }
@@ -854,7 +850,6 @@ void cpu_cycle() {
         service_interrupts();
 
         if (queue_empty()) {
-            // printf("\n=====================================\nQUEUE EMPTY\n");
             enqueue_next_instruction();
         }
     }
