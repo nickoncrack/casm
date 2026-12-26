@@ -469,7 +469,6 @@ void decode_instruction() {
             return;
         }
 
-        /* OUT */
         /* MUL */
         
         case 0x1B: { // IRET

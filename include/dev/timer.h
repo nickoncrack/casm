@@ -2,7 +2,6 @@
 
 #include <dev/devmain.h>
 
-#define TIMER_IRQ       0x10
 #define TIMER_BASE      0x01
 #define TIMER_CMD_PORT  (TIMER_BASE + 0)
 #define TIMER_DAT_PORT  (TIMER_BASE + 1)

@@ -99,7 +99,7 @@ static void __timer_write(uint8_t off, uint32_t data) {
 // ???
 void timer_callback(uint32_t cycles) {
     if (__timer_state == DEV_STAT_ENABLED) {
-        set_interrupt_pending(TIMER_IRQ);
+        set_interrupt_pending(IRQ_TIMER);
 
         // not implemented with microcode; runs inside the device
         __timer_tick_count++;

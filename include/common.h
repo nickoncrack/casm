@@ -39,9 +39,8 @@
 #define INT_E_INVALID_OPCODE    0x02
 #define INT_E_PRIVILEGE         0x03
 #define INT_E_PAGE              0x04
-#define INT_E_NO_DEVICE         0x05
 
-#define IRQ_TIMER               0x20
+#define IRQ_TIMER               0x10
 
 /*
     Fault Status Register for page faults:

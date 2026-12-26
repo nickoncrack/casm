@@ -222,13 +222,11 @@ The IDT is essentially a list of addresses, the index corresponds to the interru
 | Index | Type | Description |
 | --- | --- | --- |
 | 0x00 | Exception | Division by zero |
-| 0x01 | Exception | Invalid opcode |
-| 0x02 | Exception | Invalid device |
-| 0x03 | - | Reserved |
-| 0x04 | Exception | Privilege exception |
-| 0x05 | Exception | Page fault |
-| 0x06 | Exception | Assertion failure |
-| 0x20 | Request | System timer |
+| 0x01 | Exception | Non maskable interrupt |
+| 0x02 | Exception | Invalid opcode |
+| 0x03 | Exception | Privilege fault |
+| 0x04 | Exception | Page fault |
+| 0x10 | Request | System timer |
 | 0x80 | Request | BIOS interrupt |
 
 ### 3.3. Interrupt return (`iret`)
@@ -243,8 +241,7 @@ push flags
 jmp idt[n]
 ```
 
-+ If the IDT entry of the invoked interrupt is 0, the internal interrupt handler will throw a page fault, as the handler attempted to access non-paged memory.
-+ Exception interrupts, in addition to pushing ip and flags, also push an error code (1 byte) which is specific to each exception type.
++ If the IDT entry of an exception is 0, the internal interrupt handler will throw a page fault, as the handler attempted to access non-paged memory. For IRQs, the entry is ignored and a handler is never called.
 <br>
 
 ### 3.5. The BIOS interrupt (`int 0x80`)
