@@ -115,12 +115,10 @@ void decode_instruction() {
     enum op_resolve_type dst_res = 0;
     enum op_resolve_type src_res = 0;
 
-    // printf("==============================\n");
-    // printf("\topcode = 0x%02x\n\timm1 = %d, imm2 = %d\n", opcode, imm_op1, imm_op2);
-    // printf("==============================\n");
-
     if (opcode > 0x2B || __int_operand_information[opcode].operand_count == -1) {
-        set_interrupt_pending(INT_E_INVALID_OPCODE);
+        __buffered_bytes++;
+        ip -= __buffered_bytes;
+        throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
         return;
     }
 
@@ -140,8 +138,9 @@ void decode_instruction() {
         if (imm_op1) { // 4 bytes required
             // Instructions that don't allow immediates in the source opeand accept the dereference of an immediate
             if (!__int_operand_information[opcode].operand1_immediate && !deref_op1) {
-                // invalid opcode
-                printf("2\n");
+                __buffered_bytes++;
+                ip -= __buffered_bytes;
+                throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
                 return;
             }
 
@@ -174,8 +173,9 @@ void decode_instruction() {
         if (__int_operand_information[opcode].operand_count == 2) {
             if (imm_op2) {
                 if (!__int_operand_information[opcode].operand2_immediate && !deref_op2) {
-                    // invalid opcode
-                    printf("3\n");
+                    __buffered_bytes++;
+                    ip -= __buffered_bytes;
+                    throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
                     return;
                 }
 
@@ -211,8 +211,9 @@ void decode_instruction() {
 
         if (dst_res != 0 && deref_op1) {
             if (!__int_operand_information[opcode].allows_dereferences) {
-                // invalid opcode
-                printf("4\n");
+                __buffered_bytes++;
+                ip -= __buffered_bytes;
+                throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
                 return;
             }
             // TOOO: MOV does not need to read the destination operand
@@ -231,8 +232,9 @@ void decode_instruction() {
 
         if (src_res != 0 && deref_op2) {
             if (!__int_operand_information[opcode].allows_dereferences) {
-                // invalid opcode
-                printf("5\n");
+                __buffered_bytes++;
+                ip -= __buffered_bytes;
+                throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
                 return;
             }
 

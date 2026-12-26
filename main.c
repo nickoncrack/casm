@@ -38,7 +38,7 @@ void cpu_cycle() {
 
 int main() {
     uint8_t instructions[] = {
-        0xE0, 0xE0, 0x00, 0x00, // 4 bytes that will be ignored due to the invalid opcode
+        0xE0, // 4 bytes that will be ignored due to the invalid opcode
         0x0D, 0x00, 0x01, 0xDE, 0xAD, 0xBE, 0xEF, // will be executed after interrupt returns
         0x2B << 2
     };

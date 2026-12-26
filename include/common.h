@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define DEBUG_SHOW_MOPS         false
+#define DEBUG_SHOW_MOPS         true
 #define DEBUG_SHOW_INTS         true
 #define DEBUG_SHOW_MEM_REQ      false
 #define DEBUG_SHOW_MEM_FETCH    false
