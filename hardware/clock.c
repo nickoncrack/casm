@@ -1,8 +1,5 @@
 #include <time.h>
-#include <stdint.h>
-
-#define CLOCK_FREQ      2ULL
-#define CLOCK_CYCLE_NS  (1000000000ULL / CLOCK_FREQ)
+#include <common.h>
 
 
 static uint64_t next_cycle;

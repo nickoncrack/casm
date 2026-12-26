@@ -49,21 +49,21 @@
     enqueue(&op);
 
 #define DO_PUSH_R(reg, n) \
-    DO_MOV_RR(__int_op1, sp, mov_op1_sp_##n); \
+    DO_MOV_RR(__int_op1, registers[REGISTER_SP], mov_op1_sp_##n); \
     DO_MOV_RI(__int_op2, 4, mov_op2_4_##n); \
     DO_ALU_INVOKE_IGNORE_FLAGS(ALU_SUB, dec_sp_##n); \
-    DO_MOV_RR(sp, __int_alu_result, mov_sp_alu_##n); \
-    DO_MOV_RR(memory_addr_register, sp, mov_mar_sp_##n); \
+    DO_MOV_RR(registers[REGISTER_SP], __int_alu_result, mov_sp_alu_##n); \
+    DO_MOV_RR(memory_addr_register, registers[REGISTER_SP], mov_mar_sp_##n); \
     DO_MOV_RR(memory_data_register, reg, mov_mdr_ip_##n); \
     DO_MEM_W(push_##reg##_##n);
 
 #define DO_POP(n) \
-    DO_MOV_RR(memory_addr_register, sp, mov_mar_sp_##n); \
+    DO_MOV_RR(memory_addr_register, registers[REGISTER_SP], mov_mar_sp_##n); \
     DO_MEM_R(pop_##n); \
-    DO_MOV_RR(__int_op1, sp, mov_op1_sp_##n); \
+    DO_MOV_RR(__int_op1, registers[REGISTER_SP], mov_op1_sp_##n); \
     DO_MOV_RI(__int_op2, 4, mov_op2_4_##n); \
     DO_ALU_INVOKE_IGNORE_FLAGS(ALU_ADD, inc_sp_##n); \
-    DO_MOV_RR(sp, __int_alu_result, mov_sp_alu_##n);
+    DO_MOV_RR(registers[REGISTER_SP], __int_alu_result, mov_sp_alu_##n);
 
 
 enum micro_opcode {
@@ -73,7 +73,9 @@ enum micro_opcode {
     MOP_WRITE_MEMORY,
     MOP_WRITE_REGISTER,
     MOP_JUMP,
-    MOP_ALU_INVOKE
+    MOP_ALU_INVOKE,
+    MOP_IO_IN,
+    MOP_IO_OUT
 };
 
 enum op_resolve_type {
@@ -102,3 +104,13 @@ typedef struct {
 
 extern uint32_t __int_op1, __int_op2;
 extern uint32_t __int_alu_result;
+
+
+void queue_init();
+bool queue_empty();
+void queue_clear();
+
+void enqueue(MicroOperation *op);
+MicroOperation *dequeue();
+
+void exec_micro_op(MicroOperation *op);

@@ -17,8 +17,7 @@ void debug_print(bool condition, const char *__restrict fmt, ...) {
 
 
 extern uint32_t registers[8];
-extern uint32_t flags;
-extern uint32_t sp, bp, ip;
+extern uint32_t ip, flags;
 extern uint32_t interrupt_descriptor_table_register;
 extern uint32_t interrupt_mask_register, interrupt_status_register;
 extern uint32_t fault_addr_register, fault_status_register;
@@ -34,7 +33,7 @@ void dump_registers() {
 
         flags, ip, page_table_register,
         registers[0], registers[1], registers[2], registers[3],
-        registers[4], registers[5], sp, bp,
+        registers[4], registers[5], registers[6], registers[7],
         interrupt_mask_register, interrupt_status_register, interrupt_descriptor_table_register,
         fault_status_register, fault_addr_register
     );

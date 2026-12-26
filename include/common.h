@@ -8,6 +8,9 @@
 #define DEBUG_SHOW_MEM_REQ      false
 #define DEBUG_SHOW_MEM_FETCH    false
 
+#define CLOCK_FREQ          2ULL
+#define CLOCK_CYCLE_NS      (1000000000ULL / CLOCK_FREQ)
+#define CYCLES_PER_DEV_CHK  100
 
 #define REGISTER_A      0x00
 #define REGISTER_B      0x01

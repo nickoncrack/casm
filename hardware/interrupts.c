@@ -4,7 +4,8 @@
 #include <micro_ops.h>
 
 
-extern uint32_t sp, ip, flags;
+extern uint32_t registers[8];
+extern uint32_t ip, flags;
 
 uint32_t interrupt_mask_register = ~NON_MASKABLE_INTERRUPTS;
 uint32_t interrupt_status_register = 0;
