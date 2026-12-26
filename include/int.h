@@ -8,3 +8,4 @@
 
 void service_interrupts();
 void set_interrupt_pending(uint8_t n);
+void throw_interrupt_exception(uint8_t n, uint8_t fsr, uint32_t far);

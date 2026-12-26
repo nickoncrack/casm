@@ -93,7 +93,7 @@ uint64_t fetch_register = 0;
 static uint8_t __buffered_bytes = 0;
 
 uint32_t ip = 0;
-uint32_t sp = 0xFFC;
+uint32_t sp = BIOS_STACK_ADDR;
 uint32_t bp = 0;
 uint32_t flags = 0;
 uint32_t registers[8] = { 0 };
@@ -862,16 +862,8 @@ void cpu_cycle() {
 
 extern uint8_t *memory;
 
-void dump_registers() {
-    printf("flags = 0x%04x\n", flags);
 
-    for (int i = 0; i < 8; i++) {
-        if (i % 2 == 0) printf("\n");
-        printf("registers[0x%02x] = 0x%08x\t", i, registers[i]);
-    }
-
-    printf("\n__int_op1 = 0x%08x\t__int_op2 = 0x%08x\n", __int_op1, __int_op2);
-}
+extern void dump_registers();
 
 int main() {
     // uint8_t instructions[] = {
@@ -886,40 +878,40 @@ int main() {
         0x2B << 2
     };
 
-    ip = 0;
+    ip = 0x00100000;
     queue_init();
 
-    memory = calloc(0x2000, sizeof(uint8_t));
-    memcpy(memory, instructions, sizeof(instructions));
+    memory_init(8192);
+    memcpy(memory + 0x00100000, instructions, sizeof(instructions));
 
-    // INT 2 handler address = 0x00000200
-    memory[0x0108] = 0x00;
-    memory[0x0109] = 0x00;
-    memory[0x010A] = 0x02;
-    memory[0x010B] = 0x00;
+    // INT 2 handler address = 0x00110200
+    memory[0x00110008] = 0x00;
+    memory[0x00110009] = 0x11;
+    memory[0x0011000A] = 0x02;
+    memory[0x0011000B] = 0x00;
 
     // mov d, 0xFFFFFFFF
-    memory[0x0200] = 0x0D;
-    memory[0x0201] = 0x00;
-    memory[0x0202] = 0x03;
-    memory[0x0203] = 0xFF;
-    memory[0x0204] = 0xFF;
-    memory[0x0205] = 0xFF;
-    memory[0x0206] = 0xFF;
+    memory[0x00110200] = 0x0D;
+    memory[0x00110201] = 0x00;
+    memory[0x00110202] = 0x03;
+    memory[0x00110203] = 0xFF;
+    memory[0x00110204] = 0xFF;
+    memory[0x00110205] = 0xFF;
+    memory[0x00110206] = 0xFF;
 
     // iret
-    memory[0x0207] = 0x1B << 2;
+    memory[0x00110207] = 0x1B << 2;
 
     // end
-    memory[0x0208] = 0x2B << 2;
+    memory[0x00110208] = 0x2B << 2;
 
     do {
         cpu_cycle();
     } while (!queue_empty() || !__int_exec_completed);
 
     printf("Execution completed!\n=====================================\n");
-
     dump_registers();
+
     // printf("memory[0] = 0x%02x\tmemory[1] = 0x%02x\nmemory[2] = 0x%02x\tmemory[3] = 0x%02x\n",
     //     memory[0], memory[1], memory[2], memory[3]);
     free(memory);

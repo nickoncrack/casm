@@ -152,6 +152,8 @@ The processor also uses certain internal registers (which are in no way accessib
 | OP2 | 32 bits | Evaluated value of the source operand. |
 | RES | 32 bits | ALU result register. |
 | ISR | 32 bits | Interrupt Status Register: contains the pending interrupts |
+| FSR | 8 bits | Fault Status Register: contains error information of the latest exception |
+| FAR | 32 bits | Fault Address Register: contains the address in which the fault occurred |
 
 
 ### 1.3. The `flags` register

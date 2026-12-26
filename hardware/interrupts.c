@@ -8,17 +8,19 @@ extern uint32_t sp, ip, flags;
 
 uint32_t interrupt_mask_register = ~NON_MASKABLE_INTERRUPTS;
 uint32_t interrupt_status_register = 0;
-uint32_t interrupt_descriptor_table_register = 0x00000100;
+uint32_t interrupt_descriptor_table_register = 0x00110000;
+
+uint8_t fault_status_register = 0;
+uint32_t fault_addr_register = 0;
 
 
 extern void enqueue(MicroOperation *op);
+extern void dump_registers_int(uint8_t n);
 
 static void __int_service_interrupt(uint8_t n) {
-    debug_print(
-        DEBUG_SHOW_INTS,
-        "int: v=%02x, e=00, IP=0x%08X, SP=0x%08X, FLAGS=0x%08X\n",
-        n, ip, sp, flags
-    );
+    #if DEBUG_SHOW_INTS
+    dump_registers_int(n);
+    #endif
 
     // push ip and flags
     DO_PUSH_R(ip, 1);
@@ -82,4 +84,19 @@ void set_interrupt_pending(uint8_t n) {
     DO_MOV_RR(interrupt_status_register, __int_alu_result, mov_isr_alu);
 
     return;
+}
+
+/*
+    An interrupt exception might be thrown in the middle of an instruction's
+    execution, and the execution would have to stop immediately (i.e. page fault, protection fault)
+    therefore, throwing interrupt exceptions must clear the instruction queue
+*/
+extern void queue_clear();
+void throw_interrupt_exception(uint8_t n, uint8_t fsr, uint32_t far) {
+    queue_clear();
+
+    DO_MOV_RI(fault_status_register, fsr, mov_fsr);
+    DO_MOV_RI(fault_addr_register, far, mov_far);
+
+    set_interrupt_pending(n);
 }

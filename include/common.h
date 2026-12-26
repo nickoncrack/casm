@@ -3,9 +3,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define DEBUG_SHOW_MOPS     false
-#define DEBUG_SHOW_INTS     true
-#define DEBUG_SHOW_MEM_REQ  false
+#define DEBUG_SHOW_MOPS         false
+#define DEBUG_SHOW_INTS         true
+#define DEBUG_SHOW_MEM_REQ      false
+#define DEBUG_SHOW_MEM_FETCH    false
 
 
 #define REGISTER_A      0x00
@@ -26,7 +27,9 @@
 #define BIOS_DATA_ADDR      (BIOS_START_ADDR + BIOS_BIN_SIZE)
 #define BIOS_END_ADDR       (BIOS_START_ADDR + BIOS_REGION_SIZE - 1)
 #define BIOS_HANDOFF_ADDR   0x00010000
-#define BIOS_STACK_ADDR     0x00080000
+#define BIOS_STACK_ADDR     0x0007FFFF
+
+#define INITIAL_PAGE_TABLE_ADDR 0x00080000
 
 #define INT_E_DIVISION          0x00 // division by zero
 #define INT_E_NMI               0x01 // non maskable interrupt
@@ -36,6 +39,20 @@
 #define INT_E_NO_DEVICE         0x05
 
 #define IRQ_TIMER               0x20
+
+/*
+    Fault Status Register for page faults:
+    bit 0: present
+    bit 1: read
+    bit 2: write
+    bit 3: fetch
+    bit 4: kernel
+*/
+#define FS_PAGE_PRESENT         0x01
+#define FS_PAGE_PERM_READ       0x02
+#define FS_PAGE_PERM_WRITE      0x04
+#define FS_PAGE_PERM_FETCH      0x08
+#define FS_PAGE_KERNEL          0x10
 
 
 void debug_print(bool condition, const char *__restrict fmt, ...);
