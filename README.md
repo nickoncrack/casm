@@ -213,17 +213,24 @@ An instruction that writes data to the memory using memory dereferences basicall
 4. Send memory request
 
 ### 2.2. Paging 
-Paging is architecturally enabled on reset and cannot be disabled. The initial page table contains an identity map of the first 16 MiB of memory. In order to initialize a page table for the entire 32 bit address space, 5 MiB of space is required, as each page table entry has the following format:
+Paging is disabled on reset and can be enable through the `cr0` register using the standard register operations (`mov`, `or`, etc.) as explained in the registers section. Write and execute protection is enforced by default, as well as kernel execution of userspace code.
 
+
+A page table entry is defined as follows:
 ```c
 struct page {
     uint32_t physical_addr;
-    uint8_t flags;
-};
+    uint8_t present: 1;
+    uint8_t kernel: 1;
+    uint8_t perms: 3;
+    uint8_t reserved: 3;
+} __attribute__((packed));
 ```
+The permissions field is 3 bits long and contains the following permission in order (most significant to least significant bit): execute, write, read.
+
 <br>
 
-In order to avoid zero pointer dereferences during page allocation the page at `0x00000000` is left unmapped, so any dereference to an address lower than `0x1000` causes a page fault. The same mechanism is implemented for avoiding stack overflow. If a program causes the stack to overflow, a page fault is triggered as execution has reached the guard page.
+In order to avoid zero pointer dereferences during page allocation the page at `0x00000000` should be left unmapped, so any dereference to an address lower than `0x1000` causes a page fault. The same mechanism should be implemented for avoiding stack overflow. If a program causes the stack to overflow, a page fault is triggered as execution has reached the guard page.
 
 ## 3. Interrupts
 ### 3.1. Interrupt descriptor table
