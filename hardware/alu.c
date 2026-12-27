@@ -1,17 +1,22 @@
 #include <alu.h>
 
 #define SET_N_Z_FLAGS \
-    flags |= (__int_alu_result >> 31); \
-    flags |= (__int_alu_result == 0) << 1; 
+    flags |= (__int_alu_result >> 31) & 1; \
+    flags |= ((__int_alu_result == 0) << 1) & 0b10; 
+
+#define CLR_N_Z_FLAGS \
+    flags &= 0b1111111111111100;
 
 #define CLR_C_OF_FLAGS \
     flags &= 0b1111111111110011;
 
 #define SET_FLAGS_AFTER_BW \
     if (set_flags) { \
+        CLR_N_Z_FLAGS; \
         SET_N_Z_FLAGS; \
         CLR_C_OF_FLAGS; \
-    }
+    } \
+    return; 
 
 
 extern uint32_t __int_op1, __int_op2;

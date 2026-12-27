@@ -1,3 +1,4 @@
+#include "common.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -10,7 +11,8 @@ uint8_t *memory;
 static uint32_t tlb_vp[TLB_ENTRY_NO];
 static page_t tlb_pp[TLB_ENTRY_NO];
 
-uint32_t page_table_register = INITIAL_PAGE_TABLE_ADDR;
+extern uint32_t registers[10];
+
 uint32_t memory_data_register = 0;
 uint32_t memory_addr_register = 0;
 bool memory_write = false;
@@ -28,7 +30,7 @@ static page_t get_page(uint32_t va) {
 
     // TLB miss
     uint32_t page_idx = va / PAGE_SIZE;
-    page_t *ptr = (page_t *) (memory + page_table_register + page_idx * sizeof(page_t));
+    page_t *ptr = (page_t *) (memory + registers[REGISTER_CR1] + page_idx * sizeof(page_t));
     page_t page = *ptr;
 
     // page.physical_addr = __builtin_bswap32(page.physical_addr);
@@ -46,6 +48,36 @@ static page_t get_page(uint32_t va) {
     return page;
 }
 
+uint32_t get_pa(uint32_t va, uint8_t operation) {
+    if (registers[REGISTER_CR0] ^ CR0_BIT_PG) {
+        return va;
+    }
+
+    page_t page = get_page(va);
+
+    /*
+        If protection for the respective operation is not enforced, do not check
+        whether the page has the respective permission
+    */
+    if (
+        !(operation == PAGE_PERM_W && registers[REGISTER_CR0] ^ CR0_BIT_WP) && \
+        !(operation == PAGE_PERM_X && registers[REGISTER_CR0] ^ CR0_BIT_XP)
+    ) {
+        if (page.perms ^ operation) {
+            throw_interrupt_exception(
+                INT_E_PAGE,
+                FS_PAGE_PERM_READ - 1 + operation,
+                va
+            );
+
+            return 0;
+        }
+    }
+
+    // TODO: alignment check
+    return page.physical_addr | (va & 0xFFF);
+}
+
 
 /*
     memory_fetch() is a different operation than memory_request() with memory_write = false.
@@ -58,13 +90,7 @@ void memory_fetch() {
         "memory fetch: MAR = 0x%08x\n", memory_addr_register
     );
 
-    page_t page = get_page(memory_addr_register);
-    if (page.perms ^ PAGE_PERM_X) {
-        throw_interrupt_exception(INT_E_PAGE, FS_PAGE_PERM_FETCH, memory_addr_register);
-        return;
-    }
-
-    uint32_t addr = page.physical_addr | (memory_addr_register & 0xFFF);
+    uint32_t addr = get_pa(memory_addr_register, PAGE_PERM_X);
 
     memory_data_register = (memory[addr+0] << 0x18) + \
                            (memory[addr+1] << 0x10) + \
@@ -81,17 +107,10 @@ void memory_request() {
         memory_addr_register, memory_data_register
     );
 
-    page_t page = get_page(memory_addr_register);
-    if ((page.perms & (1 << memory_write)) ^ (PAGE_PERM_R << memory_write)) {
-        throw_interrupt_exception(
-            INT_E_PAGE,
-            (memory_write) ? FS_PAGE_PERM_WRITE : FS_PAGE_PERM_READ,
-            memory_addr_register
-        );
-        return;
-    }
-
-    uint32_t addr = page.physical_addr | (memory_addr_register & 0xFFF);
+    uint32_t addr = get_pa(
+        memory_addr_register,
+        (memory_write) ? PAGE_PERM_W : PAGE_PERM_R
+    );
 
     if (memory_write) {
         memory[addr+0] = (memory_data_register >> 0x18) & 0xFF;
@@ -122,7 +141,7 @@ void memory_init(uint32_t n_pages) {
     // skip the page at 0x00000000
     for (int i = 1; i < 8192; i++) {
         page.physical_addr = i * PAGE_SIZE;
-        memcpy(memory + page_table_register + i * sizeof(page_t), &page, sizeof(page_t));
+        memcpy(memory + INITIAL_PAGE_TABLE_ADDR + i * sizeof(page_t), &page, sizeof(page_t));
     }
     return;
 }

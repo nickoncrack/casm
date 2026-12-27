@@ -15,5 +15,4 @@
 #define TIMER_CMD_STATUS    0x07
 
 
-void timer_tick();
 void register_timer();

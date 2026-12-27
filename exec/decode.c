@@ -398,7 +398,7 @@ void decode_instruction() {
         
         case 0x14: { // CLI
             DO_MOV_RR(__int_op1, flags, set_op1);
-            DO_MOV_RI(__int_op2, 1 << 4, set_op2);
+            DO_MOV_RI(__int_op2, FLAGS_IF, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_AND, and_flags);
             DO_MOV_RR(flags, __int_alu_result, set_flags);
 
@@ -407,7 +407,7 @@ void decode_instruction() {
 
         case 0x15: { // STI
             DO_MOV_RR(__int_op1, flags, set_op1);
-            DO_MOV_RI(__int_op2, 1 << 4, set_op2);
+            DO_MOV_RI(__int_op2, FLAGS_IF, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_OR, or_flags);
             DO_MOV_RR(flags, __int_alu_result, set_flags);
 

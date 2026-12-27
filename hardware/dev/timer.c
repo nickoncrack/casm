@@ -3,7 +3,7 @@
 #include <dev/timer.h>
 
 
-static uint32_t __timer_freq = 0;
+static uint32_t __timer_freq = 0;        // in cycles/tick
 static uint32_t __timer_tick_count = 0;
 static uint32_t __timer_overflow_cnt = 0;
 
@@ -51,6 +51,11 @@ static void __timer_write(uint8_t off, uint32_t data) {
     if (off == 0) { // TIMER_CMD
         switch (data) {
             case TIMER_CMD_ENABLE: {
+                if (__timer_freq == 0) {
+                    __timer_state = DEV_STAT_FAILED;
+                    return;
+                }
+
                 __timer_state = DEV_STAT_ENABLED;
                 return;
             }
@@ -66,6 +71,7 @@ static void __timer_write(uint8_t off, uint32_t data) {
                 __dev_waiting_cmd = 0;
                 __dev_cmd_writable = false;
                 __timer_state = DEV_STAT_DISABLED;
+
                 return;
             }
 
@@ -86,7 +92,13 @@ static void __timer_write(uint8_t off, uint32_t data) {
     switch (__dev_waiting_cmd) {
         case TIMER_CMD_SET_FREQ: {
             if (data != 0) {
-                __timer_freq = data;
+                uint32_t freq = CLOCK_FREQ / data;
+                if (freq < CYCLES_PER_DEV_CHK) {
+                    return;
+                }
+
+                // the input is converted from ticks/sec to cycles/tick
+                __timer_freq = CLOCK_FREQ / data;
                 __dev_waiting_cmd = 0;
                 __dev_cmd_writable = false;
 
@@ -96,15 +108,23 @@ static void __timer_write(uint8_t off, uint32_t data) {
     }
 }
 
+static uint32_t __int_timer_slice = 0;
 // ???
-void timer_callback() {
+void timer_callback(uint32_t slice) {
     if (__timer_state == DEV_STAT_ENABLED) {
-        set_interrupt_pending(IRQ_TIMER);
+        __int_timer_slice += slice;
 
-        // not implemented with microcode; runs inside the device
-        __timer_tick_count++;
-        __timer_overflow_cnt += __timer_tick_count == 0;
+        if (__int_timer_slice >= __timer_freq) {
+            set_interrupt_pending(IRQ_TIMER);
+
+            // not implemented with microcode; runs inside the device
+            __timer_tick_count++;
+            __timer_overflow_cnt += __timer_tick_count == 0;
+            __int_timer_slice = 0;
+        }
     }
+
+    return;
 }
 
 void register_timer() {

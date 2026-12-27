@@ -116,13 +116,11 @@ Formula: $F = (-1)^S\times2^{2^{l-1}-1-E}\times(f+1)$
 ## 1. Registers
 The available registers are:
 + `a, b, c, d, h, l`, which are the standard general purpose 32-bit registers.
-+ `d0-d3`, 64-bit double-precision floating point registers
-+ `r0`, a special register which is reserved for the assembler. Its use is explained in 
++ `d0-d3`, 64-bit double-precision floating point registers (not implemented)
 + `ip` is the instruction pointer, it points to the first byte of the current instruction.
 + `sp` is the stack pointer.
 + `bp` is the base pointer, which points to an address in the stack. It is used for storing the arguments and return address of a C function.
 + `flags` contains information about the instruction that is currently being executed and about the processor's state.
-+ `pta` contains the physical address of the loaded page table 
 
 ### 1.1. Register table
 The following table contains a number corresponding to each register and which instructions can be used to modify each register.
@@ -132,12 +130,13 @@ The following table contains a number corresponding to each register and which i
 | 0x00-0x05 | Registers A-D, H, L |
 | 0x06 | Stack pointer (sp) |
 | 0x07 | Base pointer (bp) |
+| 0x08 | Control register (cr0) |
+| 0x09 | Control register (cr1) |
 | - | flags |
 | - | Instruction pointer (ip) |
 | - | Page table register (pt) |
 | - | Interrupt mask register (imr) |
 
-<br>
 
 ### 1.2. Internal registers
 The processor also uses certain internal registers (which are in no way accessible to the programmer) for microcode execution:
@@ -152,9 +151,8 @@ The processor also uses certain internal registers (which are in no way accessib
 | OP2 | 32 bits | Evaluated value of the source operand. |
 | RES | 32 bits | ALU result register. |
 | ISR | 32 bits | Interrupt Status Register: contains the pending interrupts |
-| FSR | 8 bits | Fault Status Register: contains error information of the latest exception |
+| FSR | 8 bits | Fault Status Register: contains error information of the last exception |
 | FAR | 32 bits | Fault Address Register: contains the address in which the fault occurred |
-
 
 ### 1.3. The `flags` register
 ```
@@ -173,14 +171,29 @@ The processor also uses certain internal registers (which are in no way accessib
 | IF | 1 bit | Interrupt flag, if set, interrupts are enabled. Can be toggled by `cli` and `sti` |
 | CPL | 3 bits | Current Privilege Level |
 
+### 1.4. Control registers
+Control registers are privileged registers that can change the general behavior of the processor. So far, control registers are used to control paging.
 
-### 1.4. Processor state on BIOS handoff
++ `cr0`: Currently controls paging features
+
+| Bit | Flag | Description
+| --- | --- | --- |
+| 0 | PG | Paging enable |
+| 1 | WP | Enforce write protection in kernel mode |
+| 2 | XP | Enforce execute protection in kernel mode |
+| 3 | AC | Alignment checking enable |
+| 4 | SMEP | Supervisor Mode Execution Prevention: prevent kernel mode execution of user pages (not implemented) |
+
++ `cr1`: Page table address
+
+
+### 1.5. Processor state on BIOS handoff
 + `a, b, c, d, h, l` = `0x00000000`
-+ `r0` = `0x00000000`
 + `d0, d1, d2, d3` = `0x0000000000000000`
 + `ip` = `0x00011000`
 + `sp, bp` = `0x0007FFFF`
-+ `pta` = `0x00080000`
++ `cr0` = `0x00000002`
++ `cr1` = `0x00000000`
 + `flags` = `0x0000` (CPL = 0, interrupts disabled)
 <br>
 
@@ -222,11 +235,12 @@ The IDT is essentially a list of addresses, the index corresponds to the interru
 | Index | Type | Description |
 | --- | --- | --- |
 | 0x00 | Exception | Division by zero |
-| 0x01 | Exception | Non maskable interrupt |
+| 0x01 | Exception | Alignment check |
 | 0x02 | Exception | Invalid opcode |
 | 0x03 | Exception | Privilege fault |
 | 0x04 | Exception | Page fault |
 | 0x10 | Request | System timer |
+| 0x11 | Request | Keyboard |
 | 0x80 | Request | BIOS interrupt |
 
 ### 3.3. Interrupt return (`iret`)

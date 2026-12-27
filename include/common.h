@@ -8,7 +8,7 @@
 #define DEBUG_SHOW_MEM_REQ      false
 #define DEBUG_SHOW_MEM_FETCH    false
 
-#define CLOCK_FREQ          10ULL
+#define CLOCK_FREQ          200ULL
 #define CLOCK_CYCLE_NS      (1000000000ULL / CLOCK_FREQ)
 #define CYCLES_PER_DEV_CHK  100
 
@@ -20,6 +20,21 @@
 #define REGISTER_L      0x05
 #define REGISTER_SP     0x06
 #define REGISTER_BP     0x07
+#define REGISTER_CR0    0x08
+#define REGISTER_CR1    0x09
+
+#define FLAGS_N         0b0000000000000001
+#define FLAGS_Z         0b0000000000000010
+#define FLAGS_C         0b0000000000000100
+#define FLAGS_OF        0b0000000000001000
+#define FLAGS_IF        0b0000000000010000
+#define FLAGS_CPL       0b0000000011100000
+
+#define CR0_BIT_PG      0b00000001
+#define CR0_BIT_WP      0b00000010
+#define CR0_BIT_XP      0b00000100
+#define CR0_BIT_AC      0b00001000
+#define CR0_BIT_SMEP    0b00010000
 
 #define PAGE_SIZE           0x1000
 #define BIOS_BIN_SIZE       (96 * PAGE_SIZE)
@@ -35,7 +50,7 @@
 #define INITIAL_PAGE_TABLE_ADDR 0x00080000
 
 #define INT_E_DIVISION          0x00 // division by zero
-#define INT_E_NMI               0x01 // non maskable interrupt
+#define INT_E_AC                0x01 // alignment check
 #define INT_E_INVALID_OPCODE    0x02
 #define INT_E_PRIVILEGE         0x03
 #define INT_E_PAGE              0x04
