@@ -2,9 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <io.h>
 #include <int.h>
 #include <memory.h>
 #include <micro_ops.h>
+
+#include <dev/pic.h>
+#include <dev/timer.h>
 
 
 bool __int_exec_completed = false;
@@ -20,8 +24,18 @@ extern void enqueue_next_instruction();
 extern void cpu_cycle_wait(uint32_t cycles);;
 
 
+extern void timer_callback();
+
+uint32_t slice = 0;
 void cpu_cycle() {
     if (queue_empty()) {
+        if (slice >= CYCLES_PER_DEV_CHK) {
+            printf("slice threshold\n");
+
+            timer_callback();
+            slice = 0;
+        }
+
         // check interrupts !!!
         service_interrupts();
 
@@ -34,13 +48,16 @@ void cpu_cycle() {
     exec_micro_op(op);
 
     cpu_cycle_wait(__crt_mop_cycle_cost);
+    slice += __crt_mop_cycle_cost;
 }
 
 int main() {
     uint8_t instructions[] = {
-        0xE0, // 4 bytes that will be ignored due to the invalid opcode
-        0x0D, 0x00, 0x01, 0xDE, 0xAD, 0xBE, 0xEF, // will be executed after interrupt returns
-        0x2B << 2
+        (0x19 << 2) | 3, 0x00, 0x00, 0x00, 0x00, 0x10, 0xFF, 0xFE, 0x00, 0x00,  // out 0x10, 0xFFFE0000
+        (0x19 << 2) | 3, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,  // out 0x01, 0x01
+        (0x15 << 2),                                                            // sti
+        0xE0,
+        (0x11 << 2) | 3, 0x00, 0x00, 0x10, 0x00, 0x15                           // jmp 0x100015
     };
 
     ip = 0x00100000;
@@ -56,6 +73,12 @@ int main() {
     memory[0x0011000A] = 0x02;
     memory[0x0011000B] = 0x00;
 
+    // INT 10 handler address = 0x00110208
+    memory[0x00110040] = 0x00;
+    memory[0x00110041] = 0x11;
+    memory[0x00110042] = 0x02;
+    memory[0x00110043] = 0x08;
+
     // mov d, 0xFFFFFFFF
     memory[0x00110200] = 0x0D;
     memory[0x00110201] = 0x00;
@@ -70,6 +93,10 @@ int main() {
 
     // end
     memory[0x00110208] = 0x2B << 2;
+
+    io_init();
+    register_pic();
+    register_timer();
 
     do {
         cpu_cycle();

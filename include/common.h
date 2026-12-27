@@ -3,12 +3,12 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define DEBUG_SHOW_MOPS         true
+#define DEBUG_SHOW_MOPS         false
 #define DEBUG_SHOW_INTS         true
 #define DEBUG_SHOW_MEM_REQ      false
 #define DEBUG_SHOW_MEM_FETCH    false
 
-#define CLOCK_FREQ          2ULL
+#define CLOCK_FREQ          10ULL
 #define CLOCK_CYCLE_NS      (1000000000ULL / CLOCK_FREQ)
 #define CYCLES_PER_DEV_CHK  100
 

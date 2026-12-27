@@ -73,9 +73,9 @@ enum micro_opcode {
     MOP_WRITE_MEMORY,
     MOP_WRITE_REGISTER,
     MOP_JUMP,
-    MOP_ALU_INVOKE,
     MOP_IO_IN,
-    MOP_IO_OUT
+    MOP_IO_OUT,
+    MOP_ALU_INVOKE,
 };
 
 enum op_resolve_type {

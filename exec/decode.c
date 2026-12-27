@@ -1,5 +1,3 @@
-#include <stdio.h>
-
 #include <io.h>
 #include <int.h>
 #include <alu.h>
@@ -66,8 +64,8 @@ static struct operand_information __int_operand_information[] = {
     [0x15] = { 0 },                             // STI
     [0x16] = { 2, true, true, false, true },    // SUB
     [0x17] = { 2, false, false, false, true },  // DIV
-    [0x18] = { -1 },
-    [0x19] = { -1 },
+    [0x18] = { 2, false, false, false, true },  // IN
+    [0x19] = { 2, false, false, true, true },   // OUT
     [0x1A] = { 2, true, true, false, true },    // MUL
     [0x1B] = { 0 },                             // IRET
     [0x1C] = { 0 },                             // PUSHA
@@ -117,7 +115,7 @@ void decode_instruction() {
 
     if (opcode > 0x2B || __int_operand_information[opcode].operand_count == -1) {
         __buffered_bytes++;
-        ip -= __buffered_bytes;
+        ip -= __buffered_bytes - 1;
         throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
         return;
     }
@@ -255,7 +253,14 @@ void decode_instruction() {
             0 operand instructions are 1 byte long, however, the decode operation consumes
             2 bytes. Therefore, if the instruction is 1 byte long, repurpose the second consumed byte.
         */
-        __buffered_bytes++;
+
+        // i have no clue what is going on here
+        // __buffered_bytes++;
+        ip -= __buffered_bytes - 1;
+
+        // place the consumed byte back to the fetch register
+        fetch_register >>= 8;
+        fetch_register |= ((uint64_t) byte2 << 56);
     }
 
     switch (opcode) {
@@ -383,13 +388,7 @@ void decode_instruction() {
         /* RET */
         
         case 0x11: { // JMP
-            static MicroOperation mov_ip_op1;
-            mov_ip_op1.opcode = MOP_WRITE_REGISTER;
-            mov_ip_op1.dst_res = RES_REGISTER;
-            mov_ip_op1.src_res = RES_REGISTER;
-            mov_ip_op1.dst = &ip;
-            mov_ip_op1.src.reg = &__int_op1;
-            enqueue(&mov_ip_op1);
+            DO_JUMP_R(__int_op1, do_jmp);
 
             return;
         }
@@ -398,29 +397,19 @@ void decode_instruction() {
         /* INT */
         
         case 0x14: { // CLI
-            static MicroOperation set_op1;
-            set_op1.opcode = MOP_WRITE_REGISTER;
-            set_op1.dst_res = RES_REGISTER;
-            set_op1.src_res = RES_IMMEDIATE;
-            set_op1.dst = &__int_op1;
-            set_op1.src.value = 0b0000000000010000;
-            enqueue(&set_op1);
-
+            DO_MOV_RR(__int_op1, flags, set_op1);
+            DO_MOV_RI(__int_op2, 1 << 4, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_AND, and_flags);
+            DO_MOV_RR(flags, __int_alu_result, set_flags);
 
             return;
         }
 
         case 0x15: { // STI
-            static MicroOperation set_op1;
-            set_op1.opcode = MOP_WRITE_REGISTER;
-            set_op1.dst_res = RES_REGISTER;
-            set_op1.src_res = RES_IMMEDIATE;
-            set_op1.dst = &__int_op1;
-            set_op1.src.value = 0b0000000000010000;
-            enqueue(&set_op1);
-
+            DO_MOV_RR(__int_op1, flags, set_op1);
+            DO_MOV_RI(__int_op2, 1 << 4, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_OR, or_flags);
+            DO_MOV_RR(flags, __int_alu_result, set_flags);
 
             return;
         }
@@ -458,12 +447,14 @@ void decode_instruction() {
         case 0x18: { // IN
             static MicroOperation do_in;
             do_in.opcode = MOP_IO_IN;
+            do_in.dst_res = RES_REGISTER;
+            do_in.dst = (uint32_t *) &__int_register_register;
             enqueue(&do_in);
 
             return;
         }
 
-        case 0x19: {
+        case 0x19: { // OUT
             static MicroOperation do_out;
             do_out.opcode = MOP_IO_OUT;
             enqueue(&do_out);

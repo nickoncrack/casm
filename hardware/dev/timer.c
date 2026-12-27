@@ -97,7 +97,7 @@ static void __timer_write(uint8_t off, uint32_t data) {
 }
 
 // ???
-void timer_callback(uint32_t cycles) {
+void timer_callback() {
     if (__timer_state == DEV_STAT_ENABLED) {
         set_interrupt_pending(IRQ_TIMER);
 

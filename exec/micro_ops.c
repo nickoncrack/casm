@@ -176,7 +176,7 @@ void exec_micro_op(MicroOperation *op) {
         case MOP_DECODE: {
             debug_print(
                 DEBUG_SHOW_MOPS,
-                "Executing MOP_DECODE\n"
+                "Executing MOP_DECODE (IP = 0x%08x)\n", ip
             );
 
             decode_instruction();
@@ -238,6 +238,26 @@ void exec_micro_op(MicroOperation *op) {
             ip = resolve_operand(op, true);
             __buffered_bytes = 0;
             fetch_register = 0;
+
+            break;
+        }
+
+        case MOP_IO_IN: {
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_IO_IN\n"
+            );
+
+            break;
+        }
+
+        case MOP_IO_OUT: {
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_IO_OUT\n"
+            );
+
+            io_write(__int_op1, __int_op2);
 
             break;
         }

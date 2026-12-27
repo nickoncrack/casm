@@ -11,7 +11,7 @@ uint32_t interrupt_mask_register = ~NON_MASKABLE_INTERRUPTS;
 uint32_t interrupt_status_register = 0;
 uint32_t interrupt_descriptor_table_register = 0x00110000;
 
-uint8_t fault_status_register = 0;
+uint32_t fault_status_register = 0;
 uint32_t fault_addr_register = 0;
 
 
