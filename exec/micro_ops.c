@@ -138,6 +138,11 @@ void exec_micro_op(MicroOperation *op) {
 
         alu_invoke(operation, set_flags);
         
+        debug_print(
+            DEBUG_SHOW_ALU_RES,
+            "ALU result (0x%08x, 0x%08x) = 0x%08x\n", __int_op1, __int_op2, __int_alu_result
+        );
+
         __crt_mop_cycle_cost = 1;
         return;
     }
@@ -239,6 +244,11 @@ void exec_micro_op(MicroOperation *op) {
             __buffered_bytes = 0;
             fetch_register = 0;
 
+            debug_print(
+                DEBUG_SHOW_JUMPS,
+                "Jumping to 0x%08X\n", ip
+            );
+
             break;
         }
 
@@ -254,7 +264,8 @@ void exec_micro_op(MicroOperation *op) {
         case MOP_IO_OUT: {
             debug_print(
                 DEBUG_SHOW_MOPS,
-                "Executing MOP_IO_OUT\n"
+                "Executing MOP_IO_OUT 0x%08x, 0x%08x\n",
+                __int_op1, __int_op2
             );
 
             io_write(__int_op1, __int_op2);

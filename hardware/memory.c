@@ -1,4 +1,3 @@
-#include "common.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -128,10 +127,9 @@ void memory_request() {
 }
 
 void memory_init(uint32_t n_pages) {
-    // TODO: page table init with microcode
-
     memory = calloc(PAGE_SIZE, n_pages);
 
+    // this is setup is temporary for testing. it will be removed on a real release
     // identity map the first 1 MiB with RWX
     page_t page;
     page.present = 1;
@@ -141,6 +139,8 @@ void memory_init(uint32_t n_pages) {
     // skip the page at 0x00000000
     for (int i = 1; i < 8192; i++) {
         page.physical_addr = i * PAGE_SIZE;
+        if (page.physical_addr == BIOS_STACK_ADDR) continue;
+
         memcpy(memory + INITIAL_PAGE_TABLE_ADDR + i * sizeof(page_t), &page, sizeof(page_t));
     }
     return;

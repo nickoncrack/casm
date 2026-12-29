@@ -34,13 +34,18 @@ extern bool __int_exec_completed;
 */
 uint8_t __int_register_register = 0;
 
+/*
+    An internal register that temporarily stores the address of the destination operand in the case
+    that it is a memory dereference.
+*/
+static uint32_t __int_dst_addr = 0; // ??
 
 /*
     Instructions that have unsupported flags enabled will ignore those flags and execute without them.
     i.e. if jmp has the dereference flag, it will be ignored
 */
 static struct operand_information __int_operand_information[] = {
-    [0x00] = { 0 },                             // NOP
+    [0x00] = { -1 },
     [0x01] = { -1 },
     [0x02] = { 2, true, true, false, true },    // ADD
     [0x03] = { 2, true, true, false, true },    // MOV
@@ -77,7 +82,7 @@ static struct operand_information __int_operand_information[] = {
     [0x22] = { 2, false, false, false, true },  // LSH
     [0x23] = { 2, false, false, false, true },  // RSH
     [0x24] = { -1 },
-    [0x25] = { 0 },                             // LPT
+    [0x25] = { -1 },                            // LPT
     [0x26] = { 1, false, false, true, false },  // JC
     [0x27] = { 1, false, false, true, false },  // JNC
     [0x28] = { 1, false, false, true, false },  // JV
@@ -109,13 +114,19 @@ void decode_instruction() {
     bool disp_op1 = disp >> 1;
     bool disp_op2 = disp & 1;
 
+    debug_print(
+        DEBUG_SHOW_DECODE,
+        "DECODE: op=%02x, imm1=%d, imm2=%d, deref1=%d, deref2=%d\n",
+        opcode, imm_op1, imm_op2, deref_op1, deref_op2
+    );
+
     uint8_t d1, d2;
     enum op_resolve_type dst_res = 0;
     enum op_resolve_type src_res = 0;
 
     if (opcode > 0x2B || __int_operand_information[opcode].operand_count == -1) {
         __buffered_bytes++;
-        ip -= __buffered_bytes - 1;
+        ip -= __buffered_bytes;
         throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
         return;
     }
@@ -167,46 +178,14 @@ void decode_instruction() {
             dst_res = RES_FETCH_REGISTER_DST;
         }
 
-        // enqueue required fetch operations for the second operand
-        if (__int_operand_information[opcode].operand_count == 2) {
-            if (imm_op2) {
-                if (!__int_operand_information[opcode].operand2_immediate && !deref_op2) {
-                    __buffered_bytes++;
-                    ip -= __buffered_bytes;
-                    throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
-                    return;
-                }
-
-                uint8_t imm_op2_required_bytes = 4;
-                if (imm_op1) imm_op2_required_bytes += 4;
-                else imm_op2_required_bytes++;
-
-                if (__buffered_bytes + __int_fetched_bytes < imm_op2_required_bytes) {
-                    ENQUEUE_FETCH(fetch_imm_op2);
-                }
-
-                src_res = RES_FETCH_IMM32;
-            } else {
-                uint8_t reg_op2_required_bytes = 1;
-                if (imm_op1) reg_op2_required_bytes += 4;
-                else reg_op2_required_bytes++;
-
-                if (__buffered_bytes + __int_fetched_bytes < reg_op2_required_bytes) {
-                    ENQUEUE_FETCH(fetch_reg_op2);
-                }
-
-                src_res = RES_FETCH_REGISTER;
-            }
-        }
-        
         op1.opcode = MOP_WRITE_REGISTER;
         op1.dst_res = RES_REGISTER;
         op1.dst = &__int_op1;
 
-        op2.opcode = MOP_WRITE_REGISTER;
-        op2.dst_res = RES_REGISTER;
-        op2.dst = &__int_op2;
-
+        /*
+            Consume the first operand and enqueue its operations now to prevent
+            fetch register overflowing
+        */
         if (dst_res != 0 && deref_op1) {
             if (!__int_operand_information[opcode].allows_dereferences) {
                 __buffered_bytes++;
@@ -214,10 +193,19 @@ void decode_instruction() {
                 throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
                 return;
             }
+
+            static MicroOperation set_mar;
+            set_mar.opcode = MOP_WRITE_REGISTER;
+            set_mar.dst_res = RES_REGISTER;
+            set_mar.dst = &memory_addr_register;
+            set_mar.src_res = dst_res;
+            enqueue(&set_mar);
+
+            DO_MOV_RR(__int_dst_addr, memory_addr_register, set_dst);
+
             // TOOO: MOV does not need to read the destination operand
             static MicroOperation memory_read1;
             memory_read1.opcode = MOP_READ_MEMORY;
-            memory_read1.dst_res = dst_res; // read address resolve type
             enqueue(&memory_read1);
 
             op1.src_res = RES_REGISTER;
@@ -228,6 +216,36 @@ void decode_instruction() {
             enqueue(&op1);
         }
 
+        uint8_t expected_bytes = __buffered_bytes + __int_fetched_bytes - (imm_op1 ? 4 : 1);
+
+        // enqueue required fetch operations for the second operand
+        if (__int_operand_information[opcode].operand_count == 2) {
+            if (imm_op2) {
+                if (!__int_operand_information[opcode].operand2_immediate && !deref_op2) {
+                    __buffered_bytes++;
+                    ip -= __buffered_bytes;
+                    throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
+                    return;
+                }
+
+                if (expected_bytes < 4) {
+                    ENQUEUE_FETCH(fetch_imm_op2);
+                }
+
+                src_res = RES_FETCH_IMM32;
+            } else {
+                if (expected_bytes == 0) {
+                    ENQUEUE_FETCH(fetch_reg_op2);
+                }
+
+                src_res = RES_FETCH_REGISTER;
+            }
+        }
+
+        op2.opcode = MOP_WRITE_REGISTER;
+        op2.dst_res = RES_REGISTER;
+        op2.dst = &__int_op2;
+
         if (src_res != 0 && deref_op2) {
             if (!__int_operand_information[opcode].allows_dereferences) {
                 __buffered_bytes++;
@@ -236,9 +254,15 @@ void decode_instruction() {
                 return;
             }
 
+            static MicroOperation set_mar;
+            set_mar.opcode = MOP_WRITE_REGISTER;
+            set_mar.dst_res = RES_REGISTER;
+            set_mar.src_res = src_res;
+            set_mar.dst = &memory_addr_register;
+            enqueue(&set_mar);
+
             static MicroOperation memory_read2;
             memory_read2.opcode = MOP_READ_MEMORY;
-            memory_read2.dst_res = src_res;
             enqueue(&memory_read2);
 
             op2.src_res = RES_REGISTER;
@@ -254,9 +278,7 @@ void decode_instruction() {
             2 bytes. Therefore, if the instruction is 1 byte long, repurpose the second consumed byte.
         */
 
-        // i have no clue what is going on here
-        // __buffered_bytes++;
-        ip -= __buffered_bytes - 1;
+        __buffered_bytes++;
 
         // place the consumed byte back to the fetch register
         fetch_register >>= 8;
@@ -275,13 +297,10 @@ void decode_instruction() {
 
             // write the result
             if (deref_op1) {
-                write_result.opcode = MOP_WRITE_MEMORY;
-                write_result.dst_res = RES_REGISTER;
-                write_result.src_res = RES_REGISTER;
+                DO_MOV_RR(memory_addr_register, __int_dst_addr, set_mar);
+                DO_MOV_RR(memory_data_register, __int_alu_result, set_mdr);
 
-                // MAR has not been changed since the last read
-                write_result.dst = &memory_addr_register;
-                write_result.src.reg = &__int_alu_result;
+                write_result.opcode = MOP_WRITE_MEMORY;
             } else {
                 // write the result to the register
                 write_result.opcode = MOP_WRITE_REGISTER;
@@ -298,17 +317,17 @@ void decode_instruction() {
 
         case 0x03: { // MOV
             static MicroOperation do_mov;
-            do_mov.src_res = RES_REGISTER;
-            do_mov.src.reg = &__int_op2;
 
             if (deref_op1) {
                 do_mov.opcode = MOP_WRITE_MEMORY;
-                do_mov.dst_res = RES_REGISTER;
-                do_mov.dst = &memory_addr_register;
+                DO_MOV_RR(memory_addr_register, __int_dst_addr, set_mar);
+                DO_MOV_RR(memory_data_register, __int_op2, set_mdr);
             } else {
                 do_mov.opcode = MOP_WRITE_REGISTER;
                 do_mov.dst_res = RES_REGISTER;
                 do_mov.dst = (uint32_t *) &__int_register_register;
+                do_mov.src_res = RES_REGISTER;
+                do_mov.src.reg = &__int_op2;
             }
 
             enqueue(&do_mov);
@@ -328,62 +347,26 @@ void decode_instruction() {
         /* conditional jumps */
 
         case 0x0D: { // PUSH
-            static MicroOperation set_mar, set_mdr,
-                                  do_write_to_stack,
-                                  mov_op1_sp, mov_op2_4,
-                                  mov_sp_alu;
-            
-            // mov mar, sp
-            set_mar.opcode = MOP_WRITE_REGISTER;
-            set_mar.dst_res = RES_REGISTER;
-            set_mar.src_res = RES_REGISTER;
-            set_mar.dst = &memory_addr_register;
-            set_mar.src.reg = &registers[REGISTER_SP];
-            enqueue(&set_mar);
-
-            // mov mdr, op1
-            set_mdr.opcode = MOP_WRITE_REGISTER;
-            set_mdr.dst_res = RES_REGISTER;
-            set_mdr.src_res = RES_REGISTER;
-            set_mdr.dst = &memory_data_register;
-            set_mdr.src.reg = &__int_op1;
-            enqueue(&set_mdr);
-
-            // movd [mar], mdr
-            do_write_to_stack.opcode = MOP_WRITE_MEMORY;
-            enqueue(&do_write_to_stack);
-
-            // mov op1, sp
-            mov_op1_sp.opcode = MOP_WRITE_REGISTER;
-            mov_op1_sp.dst_res = RES_REGISTER;
-            mov_op1_sp.src_res = RES_REGISTER;
-            mov_op1_sp.dst = &__int_op1;
-            mov_op1_sp.src.reg = &registers[REGISTER_SP];
-            enqueue(&mov_op1_sp);
-
-            // mov op2, 4
-            mov_op2_4.opcode = MOP_WRITE_REGISTER;
-            mov_op2_4.dst_res = RES_REGISTER;
-            mov_op2_4.src_res = RES_IMMEDIATE;
-            mov_op2_4.dst = &__int_op2;
-            mov_op2_4.src.value = 4;
-            enqueue(&mov_op2_4);
-
-            // res = sub op1, op2
-            DO_ALU_INVOKE_IGNORE_FLAGS(ALU_SUB, dec_sp);
-
-            // mov sp, res
-            mov_sp_alu.opcode = MOP_WRITE_REGISTER;
-            mov_sp_alu.dst_res = RES_REGISTER;
-            mov_sp_alu.src_res = RES_REGISTER;
-            mov_sp_alu.dst = &registers[REGISTER_SP];
-            mov_sp_alu.src.reg = &__int_alu_result;
-            enqueue(&mov_sp_alu);
+            DO_MOV_RR(__int_dst_addr, __int_op1, mov_dst_op1);
+            DO_PUSH_R(__int_dst_addr, 1);
 
             return;
         }
 
-        /* POP */
+        case 0x0E: {
+            DO_POP(1);
+
+            static MicroOperation mov_reg_mdr;
+            mov_reg_mdr.opcode = MOP_WRITE_REGISTER;
+            mov_reg_mdr.dst_res = RES_REGISTER;
+            mov_reg_mdr.src_res = RES_REGISTER;
+            mov_reg_mdr.dst = (uint32_t *) &__int_register_register;
+            mov_reg_mdr.src.reg = &memory_data_register;
+            enqueue(&mov_reg_mdr);
+
+            return;
+        }
+
         /* CALL */
         /* RET */
         
@@ -398,7 +381,7 @@ void decode_instruction() {
         
         case 0x14: { // CLI
             DO_MOV_RR(__int_op1, flags, set_op1);
-            DO_MOV_RI(__int_op2, FLAGS_IF, set_op2);
+            DO_MOV_RI(__int_op2, ~FLAGS_IF, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_AND, and_flags);
             DO_MOV_RR(flags, __int_alu_result, set_flags);
 
@@ -465,18 +448,35 @@ void decode_instruction() {
         /* MUL */
         
         case 0x1B: { // IRET
-            DO_POP(1);
-            DO_MOV_RR(flags, memory_data_register, mov_flags_mdr);
+            DO_POP_R(flags, 1);
 
             DO_POP(2);
-            // DO_MOV_RR(ip, memory_data_register, mov_ip_mdr);
             DO_JUMP_R(memory_data_register, jmp_mdr);
 
             return;
         }
 
-        /* PUSHA */
-        /* POPA */
+        case 0x1C: { // PUSHA
+            DO_PUSH_R(registers[REGISTER_A], 1);
+            DO_PUSH_R(registers[REGISTER_B], 2);
+            DO_PUSH_R(registers[REGISTER_C], 3);
+            DO_PUSH_R(registers[REGISTER_D], 4);
+            DO_PUSH_R(registers[REGISTER_H], 5);
+            DO_PUSH_R(registers[REGISTER_L], 6);
+
+            return;
+        }
+
+        case 0x1D: { // POPA
+            DO_POP_R(registers[REGISTER_L], 1);
+            DO_POP_R(registers[REGISTER_H], 2);
+            DO_POP_R(registers[REGISTER_D], 3);
+            DO_POP_R(registers[REGISTER_C], 4);
+            DO_POP_R(registers[REGISTER_B], 5);
+            DO_POP_R(registers[REGISTER_A], 6);
+
+            return;
+        }
 
         case 0x1E: { // OR
             static MicroOperation write_result;

@@ -1,10 +1,10 @@
-#include <micro_ops.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_MICRO_OPS 32
+#include <micro_ops.h>
+
+#define MAX_MICRO_OPS 64
 
 
 typedef struct {

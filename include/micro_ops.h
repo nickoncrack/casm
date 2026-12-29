@@ -55,7 +55,7 @@
     DO_MOV_RR(registers[REGISTER_SP], __int_alu_result, mov_sp_alu_##n); \
     DO_MOV_RR(memory_addr_register, registers[REGISTER_SP], mov_mar_sp_##n); \
     DO_MOV_RR(memory_data_register, reg, mov_mdr_ip_##n); \
-    DO_MEM_W(push_##reg##_##n);
+    DO_MEM_W(push_##n);
 
 #define DO_POP(n) \
     DO_MOV_RR(memory_addr_register, registers[REGISTER_SP], mov_mar_sp_##n); \
@@ -64,6 +64,10 @@
     DO_MOV_RI(__int_op2, 4, mov_op2_4_##n); \
     DO_ALU_INVOKE_IGNORE_FLAGS(ALU_ADD, inc_sp_##n); \
     DO_MOV_RR(registers[REGISTER_SP], __int_alu_result, mov_sp_alu_##n);
+
+#define DO_POP_R(reg, n) \
+    DO_POP(n); \
+    DO_MOV_RR(reg, memory_data_register, mov_reg_mdr_##n);
 
 
 enum micro_opcode {

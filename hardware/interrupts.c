@@ -6,6 +6,7 @@
 
 extern uint32_t registers[8];
 extern uint32_t ip, flags;
+extern uint8_t __buffered_bytes;
 
 uint32_t interrupt_mask_register = ~NON_MASKABLE_INTERRUPTS;
 uint32_t interrupt_status_register = 0;
@@ -22,6 +23,15 @@ static void __int_service_interrupt(uint8_t n) {
     #if DEBUG_SHOW_INTS
     dump_registers_int(n);
     #endif
+
+    /*
+        Since the instruction pointer is incremented after a fetch operation, after an instruction
+        has completed execution (the point in which interrupts are serviced), the instruction pointer
+        may point at an address which does not contain a valid opcode, and instead the valid opcode was
+        buffered in the fetch buffer. So instead the fetch buffer is discarded (which it is anyway because of the jump)
+        earlier in order to push the correct instruction pointer.
+    */
+    ip -= __buffered_bytes;
 
     // push ip and flags
     DO_PUSH_R(ip, 1);
@@ -71,28 +81,6 @@ void service_interrupts() {
         temp_interrupt_bitmap &= ~bit;
         __int_service_interrupt(tzc);
     }
-
-    // uint32_t temp_interrupt_bitmap = interrupt_status_register;
-
-    // while ((temp_interrupt_bitmap & ~interrupt_mask_register) != 0) {
-    //     // pending interrupts found, service them in descending priority (ascending interrupt number)
-    //     uint32_t tzc = __builtin_ctz(temp_interrupt_bitmap); // trailing zero count
-
-    //     bool is_interrupt_set = (temp_interrupt_bitmap >> tzc) & 1;
-    //     bool is_interrupt_masked = (interrupt_mask_register >> tzc) & 1;
-
-    //     if (tzc < 0x10 || flags & FLAGS_IF) {
-    //         // if current interrupt is set and is unmasked, service it
-    //         if (is_interrupt_set && !is_interrupt_masked) {
-    //             interrupt_status_register ^= (1 << tzc); // clear interrupt
-    //             temp_interrupt_bitmap ^= (1 << tzc);
-    //             __int_service_interrupt(tzc);
-    //         } else {
-    //             // the interrupt is masked, clear it on the temp bitmap
-    //             temp_interrupt_bitmap ^= (1 << tzc);
-    //         }
-    //     }
-    // }
 
     return;
 }

@@ -43,7 +43,8 @@ static void __alu_add_sub(bool sub, bool set_flags) {
     __int_alu_result = (uint32_t) sum;
 
     if (set_flags) {
-        flags &= 0xFu;
+        CLR_N_Z_FLAGS;
+        CLR_C_OF_FLAGS;
         
         SET_N_Z_FLAGS;
         flags |= ((sum >> 32) & 1) << 2;                                            // Carry flag

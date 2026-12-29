@@ -7,8 +7,11 @@
 #define DEBUG_SHOW_INTS         true
 #define DEBUG_SHOW_MEM_REQ      false
 #define DEBUG_SHOW_MEM_FETCH    false
+#define DEBUG_SHOW_DECODE       false
+#define DEBUG_SHOW_JUMPS        false
+#define DEBUG_SHOW_ALU_RES      false
 
-#define CLOCK_FREQ          200ULL
+#define CLOCK_FREQ          100000ULL
 #define CLOCK_CYCLE_NS      (1000000000ULL / CLOCK_FREQ)
 #define CYCLES_PER_DEV_CHK  100
 
@@ -45,7 +48,7 @@
 #define BIOS_DATA_ADDR      (BIOS_START_ADDR + BIOS_BIN_SIZE)
 #define BIOS_END_ADDR       (BIOS_START_ADDR + BIOS_REGION_SIZE - 1)
 #define BIOS_HANDOFF_ADDR   0x00010000
-#define BIOS_STACK_ADDR     0x0007FFFF
+#define BIOS_STACK_ADDR     0x00080000
 
 #define INITIAL_PAGE_TABLE_ADDR 0x00080000
 

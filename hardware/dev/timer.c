@@ -108,8 +108,8 @@ static void __timer_write(uint8_t off, uint32_t data) {
     }
 }
 
+
 static uint32_t __int_timer_slice = 0;
-// ???
 void timer_callback(uint32_t slice) {
     if (__timer_state == DEV_STAT_ENABLED) {
         __int_timer_slice += slice;
