@@ -134,12 +134,10 @@ The following table contains a number corresponding to each register and which i
 | 0x09 | Control register (cr1) |
 | - | flags |
 | - | Instruction pointer (ip) |
-| - | Page table register (pt) |
-| - | Interrupt mask register (imr) |
 
 
 ### 1.2. Internal registers
-The processor also uses certain internal registers (which are in no way accessible to the programmer) for microcode execution:
+The processor also uses certain internal registers (which are not directly accessible to the programmer) for microcode execution:
 
 | Register | Width | Description |
 | --- | --- | --- |
@@ -150,7 +148,9 @@ The processor also uses certain internal registers (which are in no way accessib
 | OP1 | 32 bits | Evaluated value of the destination operand. |
 | OP2 | 32 bits | Evaluated value of the source operand. |
 | RES | 32 bits | ALU result register. |
-| ISR | 32 bits | Interrupt Status Register: contains the pending interrupts |
+| IMR | 32 bits | Interrupt Mask Register: contains a bitmap of masked interrupts |
+| ISR | 32 bits | Interrupt Status Register: contains a bitmap of pending interrupts |
+| IDTR | 32 bits | Interrupt Descriptor Table Register: contains the address of the IDT |
 | FSR | 8 bits | Fault Status Register: contains error information of the last exception |
 | FAR | 32 bits | Fault Address Register: contains the address in which the fault occurred |
 
@@ -192,7 +192,7 @@ Control registers are privileged registers that can change the general behavior 
 + `d0, d1, d2, d3` = `0x0000000000000000`
 + `ip` = `0x00011000`
 + `sp, bp` = `0x0007FFFF`
-+ `cr0` = `0x00000002`
++ `cr0` = `0x00000016`
 + `cr1` = `0x00000000`
 + `flags` = `0x0000` (CPL = 0, interrupts disabled)
 <br>
@@ -282,6 +282,7 @@ This architecture includes an (arbitrarily) defined list of micro-operations tha
 | Write a memory operand | 1 |
 | Decode instruction and generate microcode | 1 |
 | ALU operation* | 1 |
+| I/O request | 1 |
 
 <sub>*those include: ADD, SUB, AND, XOR, OR, SHL, SHR</sub>
 <br>
@@ -374,7 +375,6 @@ Example:<br>
 #### 5.1c. Displacement
 If `DS` is set for an operand, the decoder fetches 1 byte (after both operands have been fetched), which contain the displacement information (therefore displacement ranges from -128 to 127)
 
-
 Instruction encoding example:
 ```
 movd [d+32], 0xDEADBEEF
@@ -391,11 +391,10 @@ is encoded to:
 ### 5.2. Standard instructions
 The following table contains a list of instructions and their respective opcodes. Some instructions have a separate page which includes a detailed specification on the instruction's function and execution process. The arithmetic operations are defined in the page of the respective arithmetic instruction using logic gates.
 
-<sub>The opcode field in this table is referring to the 7 bit field in the instruction. Information whether an instruction accepts both immediate and register operands is found in the instruction's separate page</sub>
+<sub>The opcode field in this table is referring to the 6 bit field in the instruction. Information whether an instruction accepts both immediate and register operands is found in the instruction's separate page</sub>
 
 | Opcode | Instruction |
 | ---       | ---   |
-| 0x00      | NOP                                                   |
 | 0x02      | [ADD](docs/ADD.md)                                    | 
 | 0x03      | [MOV](docs/MOV.md)                                    |
 | 0x04      | [CMP](docs/CMP.md)                                    |
@@ -423,7 +422,6 @@ The following table contains a list of instructions and their respective opcodes
 | 0x21      | AND   |
 | 0x22      | LSH   |
 | 0x23      | RSH   |
-| 0x25      | LPT   |
 | 0x26-0x2B | [JCC](docs/JMP.md#conditional-jump-instructions)      |
 
 ## 5.3. Debug instructions
@@ -431,6 +429,4 @@ These instructions are only used for debugging the emulator and would not exist 
 
 | Opcode | Mnemonic | Description
 | --- | --- | --- |
-| 0x7D | MDUMP | Dumps the region around the given address. The programmer must also specify region size |
-| 0x7E | DUMP | Dumps the current state of the processor to the terminal |
-| 0x7F | END | Marks the end of the program execution |
+| 0x2C | END | Marks the end of the program execution |
