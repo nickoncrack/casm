@@ -14,6 +14,9 @@
 struct operand_information {
     int8_t operand_count;
 
+    int8_t dst_size;
+    int8_t src_size;
+
     bool allows_dereferences;
     bool allows_displacement;
     bool operand1_immediate;
@@ -47,48 +50,48 @@ static uint32_t __int_dst_addr = 0; // ??
 static struct operand_information __int_operand_information[] = {
     [0x00] = { -1 },
     [0x01] = { -1 },
-    [0x02] = { 2, true, true, false, true },    // ADD
-    [0x03] = { 2, true, true, false, true },    // MOV
-    [0x04] = { 2, true, true, true, true },     // CMP
-    [0x05] = { 1, false, false, true, false },  // JZ
-    [0x06] = { 1, false, false, true, false },  // JNZ
-    [0x07] = { 1, false, false, true, false },  // JE
-    [0x08] = { 1, false, false, true, false },  // JNE
-    [0x09] = { 1, false, false, true, false },  // JG
-    [0x0A] = { 1, false, false, true, false },  // JGE
-    [0x0B] = { 1, false, false, true, false },  // JL
-    [0x0C] = { 1, false, false, true, false },  // JLE
-    [0x0D] = { 1, true, false, true, false },   // PUSH
-    [0x0E] = { 1, false, false, false, false }, // POP
-    [0x0F] = { 1, false, false, true, false },  // CALL
-    [0x10] = { 0 },                             // RET
-    [0x11] = { 1, false, false, true, false },  // JMP
-    [0x12] = { 1, false, false, true, false },  // LIDT
-    [0x13] = { 1, false, false, true, false },  // INT
-    [0x14] = { 0 },                             // CLI
-    [0x15] = { 0 },                             // STI
-    [0x16] = { 2, true, true, false, true },    // SUB
-    [0x17] = { 2, false, false, false, true },  // DIV
-    [0x18] = { 2, false, false, false, true },  // IN
-    [0x19] = { 2, false, false, true, true },   // OUT
-    [0x1A] = { 2, true, true, false, true },    // MUL
-    [0x1B] = { 0 },                             // IRET
-    [0x1C] = { 0 },                             // PUSHA
-    [0x1D] = { 0 },                             // POPA
-    [0x1E] = { 2, false, false, false, true },  // OR
-    [0x1F] = { 2, false, false, false, true },  // XOR
-    [0x20] = { 1, false, false, false, false }, // NOT
-    [0x21] = { 2, false, false, false, true },  // AND
-    [0x22] = { 2, false, false, false, true },  // LSH
-    [0x23] = { 2, false, false, false, true },  // RSH
+    [0x02] = { 2, 4, 4, true, true, false, true },      // ADD
+    [0x03] = { 2, 4, 4, true, true, false, true },      // MOV
+    [0x04] = { 2, 4, 4, true, true, true, true },       // CMP
+    [0x05] = { 1, 4, 0, false, false, true, false },    // JZ
+    [0x06] = { 1, 4, 0, false, false, true, false },    // JNZ
+    [0x07] = { 1, 4, 0, false, false, true, false },    // JE
+    [0x08] = { 1, 4, 0, false, false, true, false },    // JNE
+    [0x09] = { 1, 4, 0, false, false, true, false },    // JG
+    [0x0A] = { 1, 4, 0, false, false, true, false },    // JGE
+    [0x0B] = { 1, 4, 0, false, false, true, false },    // JL
+    [0x0C] = { 1, 4, 0, false, false, true, false },    // JLE
+    [0x0D] = { 1, 4, 0, true, false, true, false },     // PUSH
+    [0x0E] = { 1, 4, 0, false, false, false, false },   // POP
+    [0x0F] = { 1, 4, 0, false, false, true, false },    // CALL
+    [0x10] = { 0 },                                     // RET
+    [0x11] = { 1, 4, 0, false, false, true, false },    // JMP
+    [0x12] = { 1, 4, 0, false, false, true, false },    // LIDT
+    [0x13] = { 1, 1, 0, false, false, true, false },    // INT
+    [0x14] = { 0 },                                     // CLI
+    [0x15] = { 0 },                                     // STI
+    [0x16] = { 2, 4, 4, true, true, false, true },      // SUB
+    [0x17] = { 2, 4, 4, false, false, false, true },    // DIV
+    [0x18] = { 2, 4, 1, false, false, false, true },    // IN
+    [0x19] = { 2, 1, 4, false, false, true, true },     // OUT
+    [0x1A] = { 2, 4, 4, true, true, false, true },      // MUL
+    [0x1B] = { 0 },                                     // IRET
+    [0x1C] = { 0 },                                     // PUSHA
+    [0x1D] = { 0 },                                     // POPA
+    [0x1E] = { 2, 4, 4, false, false, false, true },    // OR
+    [0x1F] = { 2, 4, 4, false, false, false, true },    // XOR
+    [0x20] = { 1, 4, 4, false, false, false, false },   // NOT
+    [0x21] = { 2, 4, 4, false, false, false, true },    // AND
+    [0x22] = { 2, 4, 1, false, false, false, true },    // LSH
+    [0x23] = { 2, 4, 1, false, false, false, true },    // RSH
     [0x24] = { -1 },
-    [0x25] = { -1 },                            // LPT
-    [0x26] = { 1, false, false, true, false },  // JC
-    [0x27] = { 1, false, false, true, false },  // JNC
-    [0x28] = { 1, false, false, true, false },  // JV
-    [0x29] = { 1, false, false, true, false },  // JNV
-    [0x2A] = { 1, false, false, true, false },  // JP
-    [0x2B] = { 1, false, false, true, false },  // JN
+    [0x25] = { -1 },
+    [0x26] = { 1, 4, 0, false, false, true, false },    // JC
+    [0x27] = { 1, 4, 0, false, false, true, false },    // JNC
+    [0x28] = { 1, 4, 0, false, false, true, false },    // JV
+    [0x29] = { 1, 4, 0, false, false, true, false },    // JNV
+    [0x2A] = { 1, 4, 0, false, false, true, false },    // JP
+    [0x2B] = { 1, 4, 0, false, false, true, false },    // JN
 };
 
 extern uint8_t fetchr_consume8();
@@ -96,6 +99,7 @@ extern uint32_t fetchr_consume32();
 
 // decode fetched instruction from the fetch register
 // TODO: fetch the required amount of bytes in dereferences depending on width
+// TODO: instructions that dont allow dereferences do not have a postfix
 void decode_instruction() {
     uint8_t byte1 = fetchr_consume8(); // opcode and imm flags
     uint8_t byte2 = fetchr_consume8(); // dereference, width and displacement flags
@@ -143,6 +147,9 @@ void decode_instruction() {
         */
         uint8_t __int_fetched_bytes = 0;
 
+        uint8_t dst_length = __int_operand_information[opcode].dst_size;
+        uint8_t src_length = __int_operand_information[opcode].src_size;
+
         // enqueue required fetch operations for the first operand
         if (imm_op1) { // 4 bytes required
             // Instructions that don't allow immediates in the source opeand accept the dereference of an immediate
@@ -154,11 +161,11 @@ void decode_instruction() {
             }
 
             // fetch required bytes and increase __int_fetched_bytes 
-            if (__buffered_bytes < 4) {
+            if (__buffered_bytes < dst_length) {
                 ENQUEUE_FETCH(fetch_imm_op1);
             }
 
-            dst_res = RES_FETCH_IMM32;
+            dst_res = (dst_length == 4) ? RES_FETCH_IMM32 : RES_FETCH_IMM8;
         } else { // register, 1 byte required
             if (__buffered_bytes == 0) {
                 ENQUEUE_FETCH(fetch_reg_op1);
@@ -216,7 +223,7 @@ void decode_instruction() {
             enqueue(&op1);
         }
 
-        uint8_t expected_bytes = __buffered_bytes + __int_fetched_bytes - (imm_op1 ? 4 : 1);
+        uint8_t expected_bytes = __buffered_bytes + __int_fetched_bytes - (imm_op1 ? dst_length : 1);
 
         // enqueue required fetch operations for the second operand
         if (__int_operand_information[opcode].operand_count == 2) {
@@ -228,11 +235,11 @@ void decode_instruction() {
                     return;
                 }
 
-                if (expected_bytes < 4) {
+                if (expected_bytes < src_length) {
                     ENQUEUE_FETCH(fetch_imm_op2);
                 }
 
-                src_res = RES_FETCH_IMM32;
+                src_res = (src_length == 4) ? RES_FETCH_IMM32 : RES_FETCH_IMM8;
             } else {
                 if (expected_bytes == 0) {
                     ENQUEUE_FETCH(fetch_reg_op2);
@@ -286,10 +293,6 @@ void decode_instruction() {
     }
 
     switch (opcode) {
-        case 0x00: { // nop
-            return;
-        }
-
         case 0x02: { // ADD
             static MicroOperation write_result;
 

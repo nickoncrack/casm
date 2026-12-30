@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -58,6 +59,15 @@ CommandLineArgs *parse_args(int argc, char *argv[]) {
             }
 
             args->show_int = true;
+        } else if (!strcmp(argv[i], "--serial")) {
+            if (args->serial_output_path) {
+                perror("Serial output path already set.\n");
+                
+                free(args);
+                return NULL;
+            }
+
+            args->serial_output_path = argv[i];
         } else {
             perror("Unknown argument\n");
             

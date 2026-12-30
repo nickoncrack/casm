@@ -7,8 +7,9 @@
 
 enum device_state {
     DEV_STAT_DISABLED,
-    DEV_STAT_ENABLED,
-    DEV_STAT_FAILED
+    DEV_STAT_READY,
+    DEV_STAT_FAILED,
+    DEV_STAT_BUSY
 };
 
 
