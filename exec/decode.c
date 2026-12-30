@@ -102,7 +102,7 @@ extern uint32_t fetchr_consume32();
 // TODO: instructions that dont allow dereferences do not have a postfix
 void decode_instruction() {
     uint8_t byte1 = fetchr_consume8(); // opcode and imm flags
-    uint8_t byte2 = fetchr_consume8(); // dereference, width and displacement flags
+    uint8_t byte2 = fetchr_consume8(); // dereference, width and displacement flags OR operand
 
     uint8_t opcode  = (byte1 & 0b11111100) >> 2;
     uint8_t imm     = (byte1 & 0b00000011) >> 0;
@@ -135,6 +135,15 @@ void decode_instruction() {
         return;
     }
 
+    // Instructions that don't allow dereferences don't have a postfix
+    if (!__int_operand_information[opcode].allows_dereferences && __int_operand_information[opcode].operand_count >= 1) {
+        __buffered_bytes++;
+
+        // place the consumed byte back to the fetch register
+        fetch_register >>= 8;
+        fetch_register |= ((uint64_t) byte2 << 56);
+    }
+
     static MicroOperation op1, op2;
 
     // enqueue operand processing
@@ -151,7 +160,7 @@ void decode_instruction() {
         uint8_t src_length = __int_operand_information[opcode].src_size;
 
         // enqueue required fetch operations for the first operand
-        if (imm_op1) { // 4 bytes required
+        if (imm_op1) {
             // Instructions that don't allow immediates in the source opeand accept the dereference of an immediate
             if (!__int_operand_information[opcode].operand1_immediate && !deref_op1) {
                 __buffered_bytes++;
