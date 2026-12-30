@@ -6,9 +6,9 @@
 /* debug flags */
 #define DEBUG_SHOW_MOPS         false
 #define DEBUG_SHOW_INTS         true
-#define DEBUG_SHOW_MEM_REQ      false
+#define DEBUG_SHOW_MEM_REQ      true
 #define DEBUG_SHOW_MEM_FETCH    false
-#define DEBUG_SHOW_DECODE       false
+#define DEBUG_SHOW_DECODE       true
 #define DEBUG_SHOW_JUMPS        true
 #define DEBUG_SHOW_ALU_RES      false
 

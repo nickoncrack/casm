@@ -272,6 +272,20 @@ void exec_micro_op(MicroOperation *op) {
             break;
         }
 
+        case MOP_EFF_ADDR: {
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executing MOP_EFF_ADDR\n"
+            );
+
+            uint32_t op1 = resolve_operand(op, true);
+            int32_t op2 = resolve_operand(op, false);
+
+            memory_addr_register = op1 + op2;
+
+            break;
+        }
+
         case MOP_IO_IN: {
             debug_print(
                 DEBUG_SHOW_MOPS,

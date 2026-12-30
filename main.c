@@ -94,19 +94,9 @@ int main(int argc, char *argv[]) {
     // };
 
     uint8_t instructions[] = {
-        (I_MOV << 3) | 0b01, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF,    // mov a, 0xFFFFFFFF
-        (I_ADD << 3) | 0b01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,    // add a, 1
-        (I_JCC << 3) | 0b10, 0x18, 0x00, 0x10, 0x01, 0x00,          // jnv 0x00100100
-        (I_JMP << 3) | 0b10, 0x00, 0x11, 0x02, 0x08                 // jmp 0x00110208
-    };
-
-    uint8_t program2[] = {
-        (I_MOV << 3) | 0b01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,    // mov b, 1
-        (0x1C << 3)
-    };
-
-    uint8_t irq0_handler[] = {
-        (I_MOV << 3) | 0b01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x02,    // mov b, 2
+        (I_MOV << 3) | 0b011, 0x90, 0x00, 0x10, 0x01, 0x0A, 0xFF, 0xFE, 0xFD, 0xFC, // movd [0x0010010A], 0xFFFEFDFC
+        (I_MOV << 3) | 0b111, 0x90, 0x00, 0x00, 0x01, 0x00, 0xAA, 0xAA, 0xAA, 0xAA, // movd rel [0x100], 0xAAAAAAAA
+        (I_MOV << 3) | 0b101, 0x50, 0x01, 0x00, 0x00, 0x00, 0xF6,                   // movd b, rel [0xF6]
         (0x1C << 3)
     };
 
@@ -117,8 +107,8 @@ int main(int argc, char *argv[]) {
 
     memory_init(8192);
     memcpy(memory + 0x00100000, instructions, sizeof(instructions));
-    memcpy(memory + 0x00100100, program2, sizeof(program2));
-    memcpy(memory + 0x00110208, irq0_handler, sizeof(irq0_handler));
+    // memcpy(memory + 0x00100100, program2, sizeof(program2));
+    // memcpy(memory + 0x00110208, irq0_handler, sizeof(irq0_handler));
 
     // INT 2 handler address = 0x00110200
     memory[0x00110008] = 0x00;

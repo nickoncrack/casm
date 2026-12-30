@@ -424,6 +424,7 @@ The following table contains a list of instructions and their respective opcodes
 | 0x18 | AND   |
 | 0x19 | LSH   |
 | 0x1A | RSH   |
+| 0x1B | INVLPG|
 
 ## 5.3. Debug instructions
 These instructions are only used for debugging the emulator and would not exist in a hypothetical hardware implementation of this architecture, and their use should generally be avoided.

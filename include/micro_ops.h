@@ -75,7 +75,7 @@
 #define DO_POP_R(reg, n) \
     DO_POP(n); \
     DO_MOV_RR(reg, memory_data_register, mov_reg_mdr_##n);
-
+    
 
 enum micro_opcode {
     MOP_FETCH,
@@ -85,6 +85,7 @@ enum micro_opcode {
     MOP_WRITE_REGISTER,
     MOP_JUMP,
     MOP_JUMP_IF_Z,
+    MOP_EFF_ADDR,
     MOP_IO_IN,
     MOP_IO_OUT,
     MOP_ALU_INVOKE,

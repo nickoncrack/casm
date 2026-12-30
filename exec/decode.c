@@ -86,11 +86,12 @@ extern uint32_t fetchr_consume32();
 // TODO: fetch the required amount of bytes in dereferences depending on width
 // TODO: instructions that dont allow dereferences do not have a postfix
 void decode_instruction() {
-    uint8_t byte1 = fetchr_consume8(); // opcode and imm flags
+    uint8_t byte1 = fetchr_consume8(); // opcode, addressing mode and imm flags
     uint8_t byte2 = fetchr_consume8(); // dereference, width and displacement flags OR operand OR jump condition
 
+    // Relative addressing is used on a memory dereference, a jump or call instruction
     uint8_t opcode  = (byte1 & 0b11111000) >> 3;
-    uint8_t mode    = (byte1 & 0b00000100) >> 2;
+    uint8_t rel     = (byte1 & 0b00000100) >> 2;
     uint8_t imm     = (byte1 & 0b00000011) >> 0;
 
     uint8_t deref   = (byte2 & 0b11000000) >> 6;
@@ -199,12 +200,22 @@ void decode_instruction() {
                 return;
             }
 
-            static MicroOperation set_mar;
-            set_mar.opcode = MOP_WRITE_REGISTER;
-            set_mar.dst_res = RES_REGISTER;
-            set_mar.dst = &memory_addr_register;
-            set_mar.src_res = dst_res;
-            enqueue(&set_mar);
+            // TODO: figure out where to place the calculated effective address
+            if (rel) {
+                static MicroOperation get_eff_addr;
+                get_eff_addr.opcode = MOP_EFF_ADDR;
+                get_eff_addr.dst_res = dst_res;
+                get_eff_addr.src_res = RES_IMMEDIATE;
+                get_eff_addr.src.value = ip - __buffered_bytes - 2;
+                enqueue(&get_eff_addr);
+            } else {
+                static MicroOperation set_mar;
+                set_mar.opcode = MOP_WRITE_REGISTER;
+                set_mar.dst_res = RES_REGISTER;
+                set_mar.dst = &memory_addr_register;
+                set_mar.src_res = dst_res;
+                enqueue(&set_mar);
+            }
 
             DO_MOV_RR(__int_dst_addr, memory_addr_register, set_dst);
 
@@ -259,12 +270,21 @@ void decode_instruction() {
                 return;
             }
 
-            static MicroOperation set_mar;
-            set_mar.opcode = MOP_WRITE_REGISTER;
-            set_mar.dst_res = RES_REGISTER;
-            set_mar.src_res = src_res;
-            set_mar.dst = &memory_addr_register;
-            enqueue(&set_mar);
+            if (rel) {
+                static MicroOperation get_eff_addr;
+                get_eff_addr.opcode = MOP_EFF_ADDR;
+                get_eff_addr.dst_res = src_res;
+                get_eff_addr.src_res = RES_IMMEDIATE;
+                get_eff_addr.src.value = ip - __buffered_bytes - 2;
+                enqueue(&get_eff_addr);
+            } else {
+                static MicroOperation set_mar;
+                set_mar.opcode = MOP_WRITE_REGISTER;
+                set_mar.dst_res = RES_REGISTER;
+                set_mar.dst = &memory_addr_register;
+                set_mar.src_res = src_res;
+                enqueue(&set_mar);
+            }
 
             static MicroOperation memory_read2;
             memory_read2.opcode = MOP_READ_MEMORY;
