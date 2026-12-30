@@ -40,12 +40,8 @@ This instruction adds the source operand to the destination operand. The destina
     <td>SRC, DST</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
-  </tr>
-  <tr>
-    <th>Execution cycles</th>
-    <td>4</td>
   </tr>
 </table>
 <br>
@@ -60,9 +56,8 @@ This instruction adds the source operand to the destination operand. The destina
 | Decode instruction | 1 |
 | Read `a` and `b` | 0 |
 | Execute `add` | 1 |
-| Write `a` | 1 |
-| Update `IP` | 0 |
-| Total | 4 |
+| Write `a` | 0 |
+| Total | 3 |
 <br>
 
 

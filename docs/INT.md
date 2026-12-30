@@ -40,8 +40,8 @@ The `int` instruction is used to invoke a software interrupt or an exception.
     <td>SRC</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
-    <td>Equal to the interrupt's required PL+1</td>
+    <th>RPL</th>
+    <td>Equal to the interrupt's RPL+1</td>
 </table>
 <br>
 
@@ -53,9 +53,7 @@ if INT_ENTRY[1] < CPL+1 then
     INT(INT_PF, E_PRIV_CPL)
 
 PUSH(IP)
-PUSHW(FLAGS)
-if SRC < 0x20 then
-    PUSHB(ERR_CODE)
+PUSH(FLAGS)
 
 CPL <- INT_ENTRY[1]
 IP <- INT_ENTRY[0]
@@ -87,19 +85,18 @@ The `iret` instruction is used when an interrupt has finished execution and want
     <td>IP, SP</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
 </table>
 <br>
 
 ### Pseudocode
 ```lua
-SP <- SP + 1 -- skip error code
+-- this is done automatucally since above the stack a guard page is placed
+if sp + 8 > INITIAL_STACK then
+    INT(E_PAGE, PAGE_PRESENT)
 
-if sp + 6 > INITIAL_STACK then
-    INT(INT_OUT_OF_BOUNDS, 0)
-
-POPW(FLAGS)
+POP(FLAGS)
 POP(IP)
 ```
 
@@ -145,7 +142,7 @@ The `lidt` instruction is used to load an Interrupt Descriptor Table from a give
     <td>SRC</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>0</td>
 </table>
 <br>
@@ -177,7 +174,7 @@ These instructions are used for setting or clearing the `IF` flag, which control
     <td>None</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>0</td>
 </table>
 <br>

@@ -40,7 +40,7 @@ The `call` instruction is used to jump execution to an instruction's address and
     <td>SRC</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
 </table>
 <br>

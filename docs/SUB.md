@@ -39,12 +39,8 @@
     <td>SRC, DST</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
-  <tr>
-    <th>Execution cycles</th>
-    <td>5</td>
-  </tr>
 </table>
 <br>
 
@@ -57,11 +53,9 @@
 | Fetch instruction     | 1 |
 | Decode instruction    | 1 |
 | Read `a` and `b`      | 0 |
-| Execute `not`         | 1 |
-| Execute `add`         | 1 |
-| Write `a`             | 1 |
-| Update `IP`           | 0 |
-| Total                 | 5 |
+| Execute `sub`         | 1 |
+| Write `a`             | 0 |
+| Total                 | 4 |
 <br>
 
 ### Instruction pseudocode

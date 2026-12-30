@@ -40,7 +40,7 @@ The CMP instruction compares the 2 operands by subtracting the source operand fr
     <td>SRC, DST</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
 </table>
 <br>

@@ -40,7 +40,7 @@ The standard `jmp` instruction performs a jump by setting the instruction pointe
     <td>SRC</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
 </table>
 <br>
@@ -94,7 +94,7 @@ The indirect flag conditional jumps, are conditional `jmp` instructions that per
     <td>SRC</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
 </table>
 <br>

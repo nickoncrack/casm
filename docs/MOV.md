@@ -39,7 +39,7 @@
     <td>SRC</td>
   </tr>
   <tr>
-    <th>CPL requirement</th>
+    <th>RPL</th>
     <td>None</td>
 </table>
 <br>
