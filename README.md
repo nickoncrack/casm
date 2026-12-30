@@ -319,6 +319,9 @@ Instructions are generally encoded into the following format. Not all instructio
 
 Instructions that take any number of operands have 2 additional bits of information, which are the `imm` flags for both operands. If the $i$-th `imm` bit is set then operand $i$ contains an immediate, if unset, the operand contains a register. Since the opcode field is 8 bits long and it contains those 2 additional bits, the actual opcode number occupies 6 bits.
 
+#### 5.1a. Opcode
+The name of the opcode field may be misleading, as it doesn't contain only the opcode of the instruction, but also 3 extra bits of information that determine the operand type and addressing mode.
+
 #### 5.1a. Postfix
 The postfix is an information field that is not present in all instructions. Instructions that do not allow memory dereferences do not have a postfix (therefore do not support displaced operands) as the 6 out of the 8 bits are redundant.
 
@@ -391,38 +394,36 @@ is encoded to:
 ### 5.2. Standard instructions
 The following table contains a list of instructions and their respective opcodes. Some instructions have a separate page which includes a detailed specification on the instruction's function and execution process. The arithmetic operations are defined in the page of the respective arithmetic instruction using logic gates.
 
-<sub>The opcode field in this table is referring to the 6 bit field in the instruction. Information whether an instruction accepts both immediate and register operands is found in the instruction's separate page</sub>
+<sub>The opcode field in this table is referring to the 5 bit field in the instruction. Information whether an instruction accepts both immediate and register operands is found in the instruction's separate page</sub>
 
 | Opcode | Instruction |
-| ---       | ---   |
-| 0x02      | [ADD](docs/ADD.md)                                    | 
-| 0x03      | [MOV](docs/MOV.md)                                    |
-| 0x04      | [CMP](docs/CMP.md)                                    |
-| 0x05-0x0C | [JCC](docs/JMP.md#conditional-jump-instructions)      |
-| 0x0D      | PUSH  |
-| 0x0E      | POP   |
-| 0x0F      | [CALL](docs/CALL.md)                                  |
-| 0x10      | [RET](docs/CALL.md)                                   |
-| 0x11      | [JMP](docs/JMP.md)                                    |
-| 0x12      | [LIDT](docs/INT.md#lidt-instruction)                  |
-| 0x13      | [INT](docs/INT.md)                                    |
-| 0x14      | [CLI](docs/INT.md#cli--sti-instructions)              |
-| 0x15      | [STI](docs/INT.md#cli--sti-instructions)              | 
-| 0x16      | [SUB](docs/SUB.md)                                    |
-| 0x17      | DIV   | 
-| 0x18      | IN    |
-| 0x19      | OUT   | 
-| 0x1A      | MUL   |
-| 0x1B      | [IRET](docs/INT.md#iret-instruction)                  |
-| 0x1C      | PUSHA |
-| 0x1D      | POPA  |
-| 0x1E      | OR    |
-| 0x1F      | XOR   |
-| 0x20      | NOT   |
-| 0x21      | AND   |
-| 0x22      | LSH   |
-| 0x23      | RSH   |
-| 0x26-0x2B | [JCC](docs/JMP.md#conditional-jump-instructions)      |
+| ---  | ---   |
+| 0x01 | [ADD](docs/ADD.md)                                    | 
+| 0x02 | [MOV](docs/MOV.md)                                    |
+| 0x03 | [CMP](docs/CMP.md)                                    |
+| 0x04 | [JCC](docs/JMP.md#conditional-jump-instructions)      |
+| 0x05 | PUSH  |
+| 0x06 | POP   |
+| 0x07 | [CALL](docs/CALL.md)                                  |
+| 0x08 | [RET](docs/CALL.md)                                   |
+| 0x09 | [JMP](docs/JMP.md)                                    |
+| 0x0A | [LIDT](docs/INT.md#lidt-instruction)                  |
+| 0x0B | [INT](docs/INT.md)                                    |
+| 0x0C | [CLI](docs/INT.md#cli--sti-instructions)              |
+| 0x0D | [STI](docs/INT.md#cli--sti-instructions)              | 
+| 0x0E | [SUB](docs/SUB.md)                                    |
+| 0x0F | DIV   | 
+| 0x10 | IN    |
+| 0x11 | OUT   | 
+| 0x12 | MUL   |
+| 0x13 | [IRET](docs/INT.md#iret-instruction)                  |
+| 0x14 | PUSHA |
+| 0x15 | POPA  |
+| 0x16 | OR    |
+| 0x17 | XOR   |
+| 0x18 | AND   |
+| 0x19 | LSH   |
+| 0x1A | RSH   |
 
 ## 5.3. Debug instructions
 These instructions are only used for debugging the emulator and would not exist in a hypothetical hardware implementation of this architecture, and their use should generally be avoided.

@@ -4,7 +4,7 @@
 <table>
   <tr>
     <th>Opcode</th>
-    <td>0x16</td>
+    <td>0x0E</td>
   </tr>
   <tr>
     <th>Operand count</th>

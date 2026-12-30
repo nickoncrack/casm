@@ -5,7 +5,7 @@ The standard `jmp` instruction performs a jump by setting the instruction pointe
 <table>
   <tr>
     <th>Opcode</th>
-    <td>0x11</td>
+    <td>0x09</td>
   </tr>
   <tr>
     <th>Operand count</th>
@@ -58,8 +58,8 @@ The indirect flag conditional jumps, are conditional `jmp` instructions that per
 ### Instruction information
 <table>
   <tr>
-    <th>Opcodes</th>
-    <td>0x05-0x0C, 0x26-0x2B</td>
+    <th>Opcode</th>
+    <td>0x04</td>
   </tr>
   <tr>
     <th>Operand count</th>
@@ -99,22 +99,34 @@ The indirect flag conditional jumps, are conditional `jmp` instructions that per
 </table>
 <br>
 
-### Conditional JMP opcode list
-| Opcode | Instruction | Flag requirement | Description |
-| --- | --- | --- | --- |
-| 0x05 | JZ  | Z=1 |        Jump if the result is 0                                             |
-| 0x06 | JNZ | Z=0 |        Jump if the result is not 0                                         |
-| 0x07 | JE  | Z=1 |        Jump if the `cmp` operands are equal                                |
-| 0x08 | JNE | Z=0 |        Jump if the `cmp` operands are not equal                            |
-| 0x09 | JG  | N=0 |        Jump if the `cmp` first operand is greater than the second          |
-| 0x0A | JGE | N=0 or Z=1 | Jump if the `cmp` first operand is greater or equal to the second   |
-| 0x0B | JL  | N=1 |        Jump if the `cmp` first operand is less than the second             |
-| 0x0C | JLE | N=1 or Z=1 | Jump if the `cmp` first operand is less or equal to the second      |
-| 0x26 | JC  | C=1 |        Jump if the result produced a carry-out                             |
-| 0x27 | JNC | C=0 |        Jump if the result did not produce a carry-out                      |
-| 0x28 | JV  | OF=1 |       Jump if the result overflowed (`OF = C[32] XOR C[31]`)              |
-| 0x29 | JNV | OF=0 |       Jump if the result did not overflow                                 |
-| 0x2A | JP  | N=0 |        Jump if the result is positive                                      |
-| 0x2B | JN  | N=1 |        Jump if the result is negative                                      |
+## Encoding
+Since all the `Jcc` instructions have the same opcode, the decoder fetches an additional byte containing the jump condition. The jump condition consists of the flags needed to be set to satisfy the condition and whether the flags must be set or unset. The following figure shows the said encoding:
 
-The opcodes `0x07-0x0C` can be used after any arithmetic operation but this use case is illogical, as their intended purpose is operand comparison and therefore their only logical use is after an invocation of `cmp`.
+```
+ 7        5     4                0
++----------+-----+----+---+---+---+
+| Reserved | XOR | OF | C | Z | N |
++----------+-----+----+---+---+---+
+```
++ `XOR` bit: if set, the instruction applies the exlusive or operation to the flags register: the set flag bits in the encoding mentioned above need to be unset. If the `XOR` bit is unset, an and operation is applied instead.
+
+
+### Conditional jump instruction list
+| Instruction | Flag requirement | Description |
+| --- | --- | --- |
+| JZ  | Z=1 |        Jump if the result is 0                                             |
+| JNZ | Z=0 |        Jump if the result is not 0                                         |
+| JE  | Z=1 |        Jump if the `cmp` operands are equal                                |
+| JNE | Z=0 |        Jump if the `cmp` operands are not equal                            |
+| JG  | N=0 |        Jump if the `cmp` first operand is greater than the second          |
+| JGE | N=0 or Z=1 | Jump if the `cmp` first operand is greater or equal to the second   |
+| JL  | N=1 |        Jump if the `cmp` first operand is less than the second             |
+| JLE | N=1 or Z=1 | Jump if the `cmp` first operand is less or equal to the second      |
+| JC  | C=1 |        Jump if the result produced a carry-out                             |
+| JNC | C=0 |        Jump if the result did not produce a carry-out                      |
+| JV  | OF=1 |       Jump if the result overflowed (`OF = C[32] XOR C[31]`)              |
+| JNV | OF=0 |       Jump if the result did not overflow                                 |
+| JP  | N=0 |        Jump if the result is positive                                      |
+| JN  | N=1 |        Jump if the result is negative                                      |
+
+The instructions that refer to arithmetic comparison can be used after any arithmetic operation but this use case is illogical, as their intended purpose is operand comparison and therefore their only logical use is after an invocation of `cmp`.

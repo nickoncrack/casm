@@ -28,6 +28,7 @@ extern uint64_t fetch_register;
 extern uint32_t flags, ip;
 extern uint8_t __buffered_bytes;
 extern bool __int_exec_completed;
+extern uint32_t interrupt_descriptor_table_register;
 
 /*
     This register is needed in order to be able to enqueue write operations
@@ -48,50 +49,33 @@ static uint32_t __int_dst_addr = 0; // ??
     i.e. if jmp has the dereference flag, it will be ignored
 */
 static struct operand_information __int_operand_information[] = {
-    [0x00] = { -1 },
-    [0x01] = { -1 },
-    [0x02] = { 2, 4, 4, true, true, false, true },      // ADD
-    [0x03] = { 2, 4, 4, true, true, false, true },      // MOV
-    [0x04] = { 2, 4, 4, true, true, true, true },       // CMP
-    [0x05] = { 1, 4, 0, false, false, true, false },    // JZ
-    [0x06] = { 1, 4, 0, false, false, true, false },    // JNZ
-    [0x07] = { 1, 4, 0, false, false, true, false },    // JE
-    [0x08] = { 1, 4, 0, false, false, true, false },    // JNE
-    [0x09] = { 1, 4, 0, false, false, true, false },    // JG
-    [0x0A] = { 1, 4, 0, false, false, true, false },    // JGE
-    [0x0B] = { 1, 4, 0, false, false, true, false },    // JL
-    [0x0C] = { 1, 4, 0, false, false, true, false },    // JLE
-    [0x0D] = { 1, 4, 0, true, false, true, false },     // PUSH
-    [0x0E] = { 1, 4, 0, false, false, false, false },   // POP
-    [0x0F] = { 1, 4, 0, false, false, true, false },    // CALL
-    [0x10] = { 0 },                                     // RET
-    [0x11] = { 1, 4, 0, false, false, true, false },    // JMP
-    [0x12] = { 1, 4, 0, false, false, true, false },    // LIDT
-    [0x13] = { 1, 1, 0, false, false, true, false },    // INT
-    [0x14] = { 0 },                                     // CLI
-    [0x15] = { 0 },                                     // STI
-    [0x16] = { 2, 4, 4, true, true, false, true },      // SUB
-    [0x17] = { 2, 4, 4, false, false, false, true },    // DIV
-    [0x18] = { 2, 4, 1, false, false, false, true },    // IN
-    [0x19] = { 2, 1, 4, false, false, true, true },     // OUT
-    [0x1A] = { 2, 4, 4, true, true, false, true },      // MUL
-    [0x1B] = { 0 },                                     // IRET
-    [0x1C] = { 0 },                                     // PUSHA
-    [0x1D] = { 0 },                                     // POPA
-    [0x1E] = { 2, 4, 4, false, false, false, true },    // OR
-    [0x1F] = { 2, 4, 4, false, false, false, true },    // XOR
-    [0x20] = { 1, 4, 4, false, false, false, false },   // NOT
-    [0x21] = { 2, 4, 4, false, false, false, true },    // AND
-    [0x22] = { 2, 4, 1, false, false, false, true },    // LSH
-    [0x23] = { 2, 4, 1, false, false, false, true },    // RSH
-    [0x24] = { -1 },
-    [0x25] = { -1 },
-    [0x26] = { 1, 4, 0, false, false, true, false },    // JC
-    [0x27] = { 1, 4, 0, false, false, true, false },    // JNC
-    [0x28] = { 1, 4, 0, false, false, true, false },    // JV
-    [0x29] = { 1, 4, 0, false, false, true, false },    // JNV
-    [0x2A] = { 1, 4, 0, false, false, true, false },    // JP
-    [0x2B] = { 1, 4, 0, false, false, true, false },    // JN
+    [0x00]      = { -1 },
+    [I_ADD]     = { 2, 4, 4, true, true, false, true },
+    [I_MOV]     = { 2, 4, 4, true, true, false, true },
+    [I_CMP]     = { 2, 4, 4, false, false, true, true },
+    [I_JCC]     = { 1, 4, 0, false, false, true, false },
+    [I_PUSH]    = { 1, 4, 0, false, false, true, false },
+    [I_POP]     = { 1, 4, 0, false, false, false, false },
+    [I_CALL]    = { 1, 4, 0, false, false, true, false },
+    [I_RET]     = { 0 },
+    [I_JMP]     = { 1, 4, 0, false, false, true, false },
+    [I_LIDT]    = { 1, 4, 0, false, false, true, false },
+    [I_INT]     = { 1, 1, 0, false, false, true, false },
+    [I_CLI]     = { 0 },
+    [I_STI]     = { 0 },
+    [I_SUB]     = { 2, 4, 0, true, true, false, true },
+    [I_DIV]     = { 2, 4, 4, false, false, false, true },
+    [I_IN]      = { 2, 4, 1, false, false, false, true },
+    [I_OUT]     = { 2, 1, 4, false, false, true, true },
+    [I_MUL]     = { 2, 4, 4, false, false, false, true },
+    [I_IRET]    = { 0 },
+    [I_PUSHA]   = { 0 },
+    [I_POPA]    = { 0 },
+    [I_XOR]     = { 2, 4, 4, false, false, false, true },
+    [I_AND]     = { 2, 4, 1, false, false, false, true },
+    [I_LSH]     = { 2, 1, 4, false, false, false, true },
+    [I_RSH]     = { 2, 4, 4, false, false, false, true },
+    [I_INVLPG]  = { 1, 4, 0, false, false, true, false }
 };
 
 extern uint8_t fetchr_consume8();
@@ -302,7 +286,7 @@ void decode_instruction() {
     }
 
     switch (opcode) {
-        case 0x02: { // ADD
+        case I_ADD: { // ADD
             static MicroOperation write_result;
 
             DO_ALU_INVOKE(ALU_ADD, do_add);
@@ -327,7 +311,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x03: { // MOV
+        case I_MOV: { // MOV
             static MicroOperation do_mov;
 
             if (deref_op1) {
@@ -346,7 +330,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x04: { // CMP
+        case I_CMP: { // CMP
             /*
                 The CMP instruction performs a subtraction between the 2 operands without saving the result
                 in order to modify the flags accordingly.
@@ -358,14 +342,14 @@ void decode_instruction() {
 
         /* conditional jumps */
 
-        case 0x0D: { // PUSH
+        case I_PUSH: { // PUSH
             DO_MOV_RR(__int_dst_addr, __int_op1, mov_dst_op1);
             DO_PUSH_R(__int_dst_addr, 1);
 
             return;
         }
 
-        case 0x0E: {
+        case I_POP: {
             DO_POP(1);
 
             static MicroOperation mov_reg_mdr;
@@ -382,16 +366,22 @@ void decode_instruction() {
         /* CALL */
         /* RET */
         
-        case 0x11: { // JMP
+        case I_JMP: { // JMP
             DO_JUMP_R(__int_op1, do_jmp);
 
             return;
         }
 
-        /* LIDT */
+        case I_LIDT: {
+            // TODO: RPL check
+            DO_MOV_RR(interrupt_descriptor_table_register, __int_op1, mov_idtr_op1);
+
+            return;
+        }
+
         /* INT */
         
-        case 0x14: { // CLI
+        case I_CLI: { // CLI
             DO_MOV_RR(__int_op1, flags, set_op1);
             DO_MOV_RI(__int_op2, ~FLAGS_IF, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_AND, and_flags);
@@ -400,7 +390,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x15: { // STI
+        case I_STI: { // STI
             DO_MOV_RR(__int_op1, flags, set_op1);
             DO_MOV_RI(__int_op2, FLAGS_IF, set_op2);
             DO_ALU_INVOKE_IGNORE_FLAGS(ALU_OR, or_flags);
@@ -409,7 +399,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x16: { // SUB
+        case I_SUB: { // SUB
             static MicroOperation write_result;
 
             DO_ALU_INVOKE(ALU_SUB, do_sub);
@@ -439,7 +429,7 @@ void decode_instruction() {
 
         /* DIV */
         
-        case 0x18: { // IN
+        case I_IN: { // IN
             static MicroOperation do_in;
             do_in.opcode = MOP_IO_IN;
             do_in.dst_res = RES_REGISTER;
@@ -449,7 +439,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x19: { // OUT
+        case I_OUT: { // OUT
             static MicroOperation do_out;
             do_out.opcode = MOP_IO_OUT;
             enqueue(&do_out);
@@ -459,7 +449,7 @@ void decode_instruction() {
 
         /* MUL */
         
-        case 0x1B: { // IRET
+        case I_IRET: { // IRET
             DO_POP_R(flags, 1);
 
             DO_POP(2);
@@ -468,7 +458,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x1C: { // PUSHA
+        case I_PUSHA: { // PUSHA
             DO_PUSH_R(registers[REGISTER_A], 1);
             DO_PUSH_R(registers[REGISTER_B], 2);
             DO_PUSH_R(registers[REGISTER_C], 3);
@@ -479,7 +469,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x1D: { // POPA
+        case I_POPA: { // POPA
             DO_POP_R(registers[REGISTER_L], 1);
             DO_POP_R(registers[REGISTER_H], 2);
             DO_POP_R(registers[REGISTER_D], 3);
@@ -490,7 +480,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x1E: { // OR
+        case I_OR: { // OR
             static MicroOperation write_result;
 
             DO_ALU_INVOKE(ALU_OR, do_or);
@@ -505,7 +495,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x1F: { // XOR
+        case I_XOR: { // XOR
             static MicroOperation write_result;
 
             DO_ALU_INVOKE(ALU_XOR, do_xor);
@@ -520,7 +510,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x21: { // AND
+        case I_AND: { // AND
             static MicroOperation write_result;
 
             DO_ALU_INVOKE(ALU_AND, do_and);
@@ -535,14 +525,12 @@ void decode_instruction() {
             return;
         }
 
-        case 0x2B: {
+        case 0x1F: {
             __int_exec_completed = true;
             return;
         }
 
         /* LSH */
         /* RSH */
-
-        /* conditional jumps */
     }
 }
