@@ -289,8 +289,6 @@ This architecture includes an (arbitrarily) defined list of micro-operations tha
 ### 4.2 Instruction microcode
 Each instruction, apart from the microprogram it has to execute, it has additional fetch cycles in order to fetch the instruction bytes. The number of fetch cycles for an instruction is greater than a standard memory read, since the opcode has to be fetched first, as the decoder needs to identify the type of the to-be-executed instruction.
 
-<br>
-
 #### Example: `addd [a+4], imm32`
 The following microcode assumes that the fetch register is empty
 
@@ -321,6 +319,8 @@ Instructions are generally encoded into the following format. Not all instructio
 Instructions that take any number of operands have 2 additional bits of information, which are the `imm` flags for both operands. If the $i$-th `imm` bit is set then operand $i$ contains an immediate, if unset, the operand contains a register. Since the opcode field is 8 bits long and it contains those 2 additional bits, the actual opcode number occupies 6 bits.
 
 #### 5.1a. Postfix
+The postfix is an information field that is not present in all instructions. Instructions that do not allow memory dereferences do not have a postfix (therefore do not support displaced operands) as the 6 out of the 8 bits are redundant.
+
 The postfix field has a length of 8 bits, 4 for each operand. In most instructions, it contains information regarding the operand's type, and whether displacement must applied. It is used to fetch the rest of the instruction accordingly. The postfix field's purpose can vary for each instruction; this is the most common form.
 
 The postfix follows the following format:
@@ -339,10 +339,9 @@ Each field that contains information about a specific operand is 2 bits long, as
 | DEREF | Memory dereference |
 | WIDTH | Dereference width (4 bits) |
 | DS | If set, the instruction's operand is offset. The decoder must fetch the displacement field |
-<br>
 
-Instructions that accept memory dereferences (and `DEREF` is set) in their operands may fetch an additional byte that contains dereference width information. The bit that is set determines the width:
 
+Dereference width field:
 ```
        3       2      1      0 (bits)
 +-------+-------+------+------+
