@@ -75,7 +75,8 @@ static struct operand_information __int_operand_information[] = {
     [I_AND]     = { 2, 4, 1, false, false, false, true },
     [I_LSH]     = { 2, 1, 4, false, false, false, true },
     [I_RSH]     = { 2, 4, 4, false, false, false, true },
-    [I_INVLPG]  = { 1, 4, 0, false, false, true, false }
+    [I_INVLPG]  = { 1, 4, 0, false, false, true, false },
+    [0x1C]     = { 0 }
 };
 
 extern uint8_t fetchr_consume8();
@@ -86,9 +87,10 @@ extern uint32_t fetchr_consume32();
 // TODO: instructions that dont allow dereferences do not have a postfix
 void decode_instruction() {
     uint8_t byte1 = fetchr_consume8(); // opcode and imm flags
-    uint8_t byte2 = fetchr_consume8(); // dereference, width and displacement flags OR operand
+    uint8_t byte2 = fetchr_consume8(); // dereference, width and displacement flags OR operand OR jump condition
 
-    uint8_t opcode  = (byte1 & 0b11111100) >> 2;
+    uint8_t opcode  = (byte1 & 0b11111000) >> 3;
+    uint8_t mode    = (byte1 & 0b00000100) >> 2;
     uint8_t imm     = (byte1 & 0b00000011) >> 0;
 
     uint8_t deref   = (byte2 & 0b11000000) >> 6;
@@ -112,15 +114,18 @@ void decode_instruction() {
     enum op_resolve_type dst_res = 0;
     enum op_resolve_type src_res = 0;
 
-    if (opcode > 0x2B || __int_operand_information[opcode].operand_count == -1) {
+    if (opcode > 0x1C || __int_operand_information[opcode].operand_count == -1) {
         __buffered_bytes++;
         ip -= __buffered_bytes;
         throw_interrupt_exception(INT_E_INVALID_OPCODE, 0, ip-1);
         return;
     }
 
-    // Instructions that don't allow dereferences don't have a postfix
-    if (!__int_operand_information[opcode].allows_dereferences && __int_operand_information[opcode].operand_count >= 1) {
+    /*
+        Instructions that don't allow dereferences don't have a postfix
+        Jcc is the exception: it repurposes the postfix to include the jump condition
+    */
+    if (!__int_operand_information[opcode].allows_dereferences && __int_operand_information[opcode].operand_count >= 1 && opcode != I_JCC) {
         __buffered_bytes++;
 
         // place the consumed byte back to the fetch register
@@ -340,7 +345,24 @@ void decode_instruction() {
             return;
         }
 
-        /* conditional jumps */
+        case I_JCC: {
+            uint8_t xor = (byte2 & 0b00010000) >> 4;
+            uint8_t _fl = (byte2 & 0b00001111);
+
+            DO_MOV_RR(__int_dst_addr, __int_op1, mov_dst_op1);
+
+            DO_MOV_RR(__int_op1, flags, mov_op1_flags);
+            DO_MOV_RI(__int_op2, _fl, mov_op2_fl);
+            DO_ALU_INVOKE(((xor) ? ALU_XOR : ALU_AND), alu_invoke);
+
+            DO_JZ_R(__int_dst_addr, jz);
+            
+            // restore flags
+            DO_ALU_INVOKE_IGNORE_FLAGS(ALU_OR, or_flags); // op1 and op2 are already set
+            DO_MOV_RR(flags, __int_alu_result, mov_flags_res);
+
+            return;
+        }
 
         case I_PUSH: { // PUSH
             DO_MOV_RR(__int_dst_addr, __int_op1, mov_dst_op1);
@@ -525,7 +547,7 @@ void decode_instruction() {
             return;
         }
 
-        case 0x1F: {
+        case 0x1C: {
             __int_exec_completed = true;
             return;
         }

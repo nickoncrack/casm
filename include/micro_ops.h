@@ -48,6 +48,13 @@
     op.dst = &reg; \
     enqueue(&op);
 
+#define DO_JZ_R(reg, op) \
+    static MicroOperation op; \
+    op.opcode = MOP_JUMP_IF_Z; \
+    op.dst_res = RES_REGISTER; \
+    op.dst = &reg; \
+    enqueue(&op);
+
 #define DO_PUSH_R(reg, n) \
     DO_MOV_RR(__int_op1, registers[REGISTER_SP], mov_op1_sp_##n); \
     DO_MOV_RI(__int_op2, 4, mov_op2_4_##n); \
@@ -77,6 +84,7 @@ enum micro_opcode {
     MOP_WRITE_MEMORY,
     MOP_WRITE_REGISTER,
     MOP_JUMP,
+    MOP_JUMP_IF_Z,
     MOP_IO_IN,
     MOP_IO_OUT,
     MOP_ALU_INVOKE,

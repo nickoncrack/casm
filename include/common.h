@@ -9,11 +9,11 @@
 #define DEBUG_SHOW_MEM_REQ      false
 #define DEBUG_SHOW_MEM_FETCH    false
 #define DEBUG_SHOW_DECODE       false
-#define DEBUG_SHOW_JUMPS        false
+#define DEBUG_SHOW_JUMPS        true
 #define DEBUG_SHOW_ALU_RES      false
 
 /* clock configuration */
-#define CLOCK_FREQ          100000ULL
+#define CLOCK_FREQ          2ULL
 #define CLOCK_CYCLE_NS      (1000000000ULL / CLOCK_FREQ)
 #define CYCLES_PER_DEV_CHK  100
 

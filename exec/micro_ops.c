@@ -11,7 +11,7 @@ uint8_t __buffered_bytes = 0;
 uint32_t __int_op1, __int_op2;
 uint32_t __int_alu_result;
 
-extern uint32_t ip;
+extern uint32_t ip, flags;
 extern uint32_t interrupt_mask_register;
 extern uint32_t interrupt_status_register;
 extern uint32_t registers[8];
@@ -248,6 +248,26 @@ void exec_micro_op(MicroOperation *op) {
                 DEBUG_SHOW_JUMPS,
                 "Jumping to 0x%08X\n", ip
             );
+
+            break;
+        }
+
+        case MOP_JUMP_IF_Z: {
+            debug_print(
+                DEBUG_SHOW_MOPS,
+                "Executiong MOP_JUMP_IF_Z\n"
+            );
+
+            if (flags & FLAGS_Z) {
+                ip = resolve_operand(op, true);
+                __buffered_bytes = 0;
+                fetch_register = 0;
+
+                debug_print(
+                    DEBUG_SHOW_JUMPS,
+                    "Jumping to 0x%08x\n", ip
+                );
+            }
 
             break;
         }
