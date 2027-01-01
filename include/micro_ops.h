@@ -48,11 +48,13 @@
     op.dst = &reg; \
     enqueue(&op);
 
-#define DO_JZ_R(reg, op) \
+#define DO_JZ_R(r, val, op) \
     static MicroOperation op; \
     op.opcode = MOP_JUMP_IF_Z; \
     op.dst_res = RES_REGISTER; \
-    op.dst = &reg; \
+    op.src_res = RES_REGISTER; \
+    op.dst = &r; \
+    op.src.reg = &val; \
     enqueue(&op);
 
 #define DO_PUSH_R(reg, n) \

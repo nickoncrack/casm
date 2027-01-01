@@ -11,7 +11,8 @@ enum alu_operation {
     ALU_SHL,
     ALU_SHR,
     ALU_ADD,
-    ALU_SUB
+    ALU_SUB,
+    ALU_LNOT
 };
 
 void alu_invoke(enum alu_operation op, bool set_flags);

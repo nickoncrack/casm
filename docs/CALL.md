@@ -5,7 +5,7 @@ The `call` instruction is used to jump execution to an instruction's address and
 <table>
   <tr>
     <th>Opcode</th>
-    <td>0x0F</td>
+    <td>0x07</td>
   </tr>
   <tr>
     <th>Operand count</th>

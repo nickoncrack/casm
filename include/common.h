@@ -10,7 +10,7 @@
 #define DEBUG_SHOW_MEM_FETCH    false
 #define DEBUG_SHOW_DECODE       true
 #define DEBUG_SHOW_JUMPS        true
-#define DEBUG_SHOW_ALU_RES      false
+#define DEBUG_SHOW_ALU_RES      true
 
 /* clock configuration */
 #define CLOCK_FREQ          2ULL

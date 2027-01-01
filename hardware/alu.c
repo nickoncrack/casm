@@ -79,6 +79,11 @@ void alu_invoke(enum alu_operation op, bool set_flags) {
             return __alu_add_sub(true, set_flags);
         }
 
+        case ALU_LNOT: {
+            __int_alu_result = !__int_op1;
+            SET_FLAGS_AFTER_BW;
+        }
+
         default: {
             return;
         }

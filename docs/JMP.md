@@ -100,12 +100,12 @@ The indirect flag conditional jumps, are conditional `jmp` instructions that per
 <br>
 
 ## Encoding
-Since all the `Jcc` instructions have the same opcode, the decoder fetches an additional byte containing the jump condition. The jump condition consists of the flags needed to be set to satisfy the condition and whether the flags must be set or unset. The following figure shows the said encoding:
+Since all the `Jcc` instructions have the same opcode, the decoder fetches an additional byte containing the jump condition. The jump condition consists of the flags needed to be set to satisfy the condition and whether the result of the test should be inverted - the decoder enqueues the operation `flags & mask`, and the invert bit determines whether to invert it.
 
 ```
  7        5     4                0
 +----------+-----+----+---+---+---+
-| Reserved | XOR | OF | C | Z | N |
+| Reserved | INV | OF | C | Z | N |
 +----------+-----+----+---+---+---+
 ```
 + `XOR` bit: if set, the instruction applies the exlusive or operation to the flags register: the set flag bits in the encoding mentioned above need to be unset. If the `XOR` bit is unset, an and operation is applied instead.
@@ -114,19 +114,19 @@ Since all the `Jcc` instructions have the same opcode, the decoder fetches an ad
 ### Conditional jump instruction list
 | Instruction | Flag requirement | Description |
 | --- | --- | --- |
-| JZ  | Z=1 |        Jump if the result is 0                                             |
-| JNZ | Z=0 |        Jump if the result is not 0                                         |
-| JE  | Z=1 |        Jump if the `cmp` operands are equal                                |
-| JNE | Z=0 |        Jump if the `cmp` operands are not equal                            |
-| JG  | N=0 |        Jump if the `cmp` first operand is greater than the second          |
-| JGE | N=0 or Z=1 | Jump if the `cmp` first operand is greater or equal to the second   |
-| JL  | N=1 |        Jump if the `cmp` first operand is less than the second             |
-| JLE | N=1 or Z=1 | Jump if the `cmp` first operand is less or equal to the second      |
-| JC  | C=1 |        Jump if the result produced a carry-out                             |
-| JNC | C=0 |        Jump if the result did not produce a carry-out                      |
-| JV  | OF=1 |       Jump if the result overflowed (`OF = C[32] XOR C[31]`)              |
-| JNV | OF=0 |       Jump if the result did not overflow                                 |
-| JP  | N=0 |        Jump if the result is positive                                      |
-| JN  | N=1 |        Jump if the result is negative                                      |
+| JZ  | Z=1         | Jump if the result is 0                                             |
+| JNZ | Z=0         | Jump if the result is not 0                                         |
+| JE  | Z=1         | Jump if the `cmp` operands are equal                                |
+| JNE | Z=0         | Jump if the `cmp` operands are not equal                            |
+| JG  | N=0 and Z=0 | Jump if the `cmp` first operand is greater than the second          |
+| JGE | N=0         | Jump if the `cmp` first operand is greater or equal to the second   |
+| JL  | N=1         | Jump if the `cmp` first operand is less than the second             |
+| JLE | N=1 or Z=1  | Jump if the `cmp` first operand is less or equal to the second      |
+| JC  | C=1         | Jump if the result produced a carry-out                             |
+| JNC | C=0         | Jump if the result did not produce a carry-out                      |
+| JV  | OF=1        | Jump if the result overflowed (`OF = C[32] XOR C[31]`)              |
+| JNV | OF=0        | Jump if the result did not overflow                                 |
+| JP  | N=0         | Jump if the result is positive                                      |
+| JN  | N=1         | Jump if the result is negative                                      |
 
 The instructions that refer to arithmetic comparison can be used after any arithmetic operation but this use case is illogical, as their intended purpose is operand comparison and therefore their only logical use is after an invocation of `cmp`.

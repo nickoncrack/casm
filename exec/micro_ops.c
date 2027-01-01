@@ -126,7 +126,7 @@ void exec_micro_op(MicroOperation *op) {
         bool set_flags = true;
 
         enum alu_operation operation = op->opcode - MOP_ALU_INVOKE;
-        if (op->opcode > ALU_SUB + MOP_ALU_INVOKE) {
+        if (op->opcode > ALU_LNOT + MOP_ALU_INVOKE) {
             operation = (uint8_t) ~(op->opcode - MOP_ALU_INVOKE);
             set_flags = false;
         }
@@ -258,8 +258,11 @@ void exec_micro_op(MicroOperation *op) {
                 "Executiong MOP_JUMP_IF_Z\n"
             );
 
-            if (flags & FLAGS_Z) {
-                ip = resolve_operand(op, true);
+            uint32_t temp = resolve_operand(op, true);
+            uint32_t cond = resolve_operand(op, false);
+
+            if (!cond) {
+                ip = temp;
                 __buffered_bytes = 0;
                 fetch_register = 0;
 

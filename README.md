@@ -15,9 +15,8 @@
     - 2.1. Memory operations<br>
     - 2.2. Paging<br>
         - 2.2a. Translation Lookaside Buffer (TLB)<br>
-    - 2.3. Memory table on BIOS handoff<br>
+    - 2.3. Addressing modes<br>
     - 2.4. BIOS memory region<br>
-    - 2.5. Post-init memory table<br>
 3. Interrupts<br>
     - 3.1. Interrupt Descriptor Table (IDT) format<br>
     - 3.2. List of interrupt requests and interrupt exceptions<br>
@@ -37,14 +36,6 @@
     - 5.4. Assembly<br>
         - 5.4a. Directives<br>
         - 5.4b. Predefined symbols<br>
-        - 5.4c. Structs<br>
-6. Floating-point value implementation<br>
-    - 6.1. IEEE 754 representation<br>
-    - 6.2. Standard operations<br>
-        - 6.2a. `mov` & memory operations<br>
-7. Protection<br>
-    - 7.1. Privilege levels, CPL & IOPL<br>
-    - 7.2. Privileged instructions<br>
 
 
 ## 0. Definitions
@@ -228,9 +219,11 @@ struct page {
 ```
 The permissions field is 3 bits long and contains the following permission in order (most significant to least significant bit): execute, write, read.
 
-<br>
 
 In order to avoid zero pointer dereferences during page allocation the page at `0x00000000` should be left unmapped, so any dereference to an address lower than `0x1000` causes a page fault. The same mechanism should be implemented for avoiding stack overflow. If a program causes the stack to overflow, a page fault is triggered as execution has reached the guard page.
+
+### 2.3. Addressing modes
+The architecture features 2 addressing modes: IP-relative and absolute. The relative addressing mode uses the address of the first byte of the current instruction as the reference point
 
 ## 3. Interrupts
 ### 3.1. Interrupt descriptor table
@@ -380,15 +373,15 @@ If `DS` is set for an operand, the decoder fetches 1 byte (after both operands h
 
 Instruction encoding example:
 ```
-movd [d+32], 0xDEADBEEF
+movd rel [d+32], 0xDEADBEEF
 
-opcode = 000011 01 (opcode = 0x03)
+opcode = 00010 1 01 (opcode = 0x02, relative, src immediate)
 postfix = 10 0100 10 (=0x92)
 register = 0000 0011 (=0x03)
 displacement = 32 (=0x20)
 
 is encoded to:
-0D 92 30 DE AD BE EF 20
+15 92 30 DE AD BE EF 20
 ```
 
 ### 5.2. Standard instructions

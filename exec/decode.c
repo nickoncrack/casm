@@ -72,9 +72,9 @@ static struct operand_information __int_operand_information[] = {
     [I_PUSHA]   = { 0 },
     [I_POPA]    = { 0 },
     [I_XOR]     = { 2, 4, 4, false, false, false, true },
-    [I_AND]     = { 2, 4, 1, false, false, false, true },
-    [I_LSH]     = { 2, 1, 4, false, false, false, true },
-    [I_RSH]     = { 2, 4, 4, false, false, false, true },
+    [I_AND]     = { 2, 4, 4, false, false, false, true },
+    [I_LSH]     = { 2, 4, 1, false, false, false, true },
+    [I_RSH]     = { 2, 4, 1, false, false, false, true },
     [I_INVLPG]  = { 1, 4, 0, false, false, true, false },
     [0x1C]     = { 0 }
 };
@@ -366,20 +366,21 @@ void decode_instruction() {
         }
 
         case I_JCC: {
-            uint8_t xor = (byte2 & 0b00010000) >> 4;
-            uint8_t _fl = (byte2 & 0b00001111);
+            uint8_t invert = (byte2 & 0b00010000) >> 4;
+            uint8_t mask = (byte2 & 0b00001111);
 
             DO_MOV_RR(__int_dst_addr, __int_op1, mov_dst_op1);
 
             DO_MOV_RR(__int_op1, flags, mov_op1_flags);
-            DO_MOV_RI(__int_op2, _fl, mov_op2_fl);
-            DO_ALU_INVOKE(((xor) ? ALU_XOR : ALU_AND), alu_invoke);
+            DO_MOV_RI(__int_op2, mask, mov_op2_fl);
+            DO_ALU_INVOKE_IGNORE_FLAGS(ALU_AND, do_and);
 
-            DO_JZ_R(__int_dst_addr, jz);
-            
-            // restore flags
-            DO_ALU_INVOKE_IGNORE_FLAGS(ALU_OR, or_flags); // op1 and op2 are already set
-            DO_MOV_RR(flags, __int_alu_result, mov_flags_res);
+            if (invert) {
+                DO_MOV_RR(__int_op1, __int_alu_result, mov_op1_res);
+                DO_ALU_INVOKE_IGNORE_FLAGS(ALU_LNOT, do_lnot);
+            }
+
+            DO_JZ_R(__int_dst_addr, __int_alu_result, jz);
 
             return;
         }
